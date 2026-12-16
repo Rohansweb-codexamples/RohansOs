@@ -1,19 +1,509 @@
-const KEY='rohanos-setup-complete-v4';
-const overlay=document.querySelector('#setupOverlay'),content=document.querySelector('#setupContent'),stepLabel=document.querySelector('#setupStep'),next=document.querySelector('#setupNext'),back=document.querySelector('#setupBack');
-let step=0;
-let settings={region:'GB',keyboard:'United Kingdom',name:'RohanOS-PC',appearance:'dark'};
-const svg={globe:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><path d="M8 32h48M32 8c8 8 11 16 11 24S40 48 32 56C24 48 21 40 21 32S24 16 32 8z"/></svg>',wifi:'<svg viewBox="0 0 64 64"><path d="M7 24a39 39 0 0 1 50 0M15 33a27 27 0 0 1 34 0M23 42a15 15 0 0 1 18 0"/><circle cx="32" cy="51" r="3" fill="currentColor" stroke="none"/></svg>',spark:'<svg viewBox="0 0 64 64"><path d="m32 5 6.5 19.5L58 32l-19.5 7.5L32 59l-6.5-19.5L6 32l19.5-7.5z"/></svg>'};
-const steps=[{title:'Welcome to RohanOS',desc:'Let’s get your desktop ready. This quick setup takes just a moment.',icon:'spark',kind:'welcome'},{title:'Your region and keyboard',desc:'Choose the settings this device should use.',icon:'globe',kind:'region'},{title:'Connect to a network',desc:'RohanOS uses the connection your device is already using. A browser cannot scan Wi-Fi networks or read passwords.',icon:'wifi',kind:'network'},{title:'Make it yours',desc:'Give your device a name and choose its appearance.',icon:'spark',kind:'device'}];
-function connectionStatus(){const online=navigator.onLine;const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;const isWifi=c?.type==='wifi';return {title:!online?'You’re offline':isWifi?'Connected through Wi-Fi':'Internet connection detected',sub:!online?'Continue setup, then connect in your device’s network settings.':isWifi?'Using the Wi-Fi connection already active on this device.':'Your browser confirms an internet connection. It does not expose Wi-Fi details.',online};}
-function captureFields(){const region=document.querySelector('#setupRegion');if(region)settings.region=region.value;const keyboard=document.querySelector('#setupKeyboard');if(keyboard)settings.keyboard=keyboard.value;const name=document.querySelector('#setupDeviceName');if(name)settings.name=name.value.trim()||'RohanOS-PC';const appearance=document.querySelector('#setupAppearance');if(appearance)settings.appearance=appearance.value;}
-function render(){const s=steps[step];stepLabel.textContent='STEP '+(step+1)+' OF '+steps.length;let fields='';
-if(s.kind==='region')fields='<div class="setup-fields"><label>Country or region<select id="setupRegion"><option value="GB">United Kingdom</option><option value="US">United States</option><option value="IE">Ireland</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="IN">India</option></select></label><label>Keyboard layout<select id="setupKeyboard"><option>United Kingdom</option><option>United States</option></select></label></div>';
-if(s.kind==='network'){const n=connectionStatus();fields='<div class="setup-network"><span class="network-led '+(n.online?'online':'offline')+'"></span><div><strong>'+n.title+'</strong><small>'+n.sub+'</small></div><button type="button" id="refreshNetwork">Check again</button></div><div class="setup-hint">To change Wi-Fi, open your computer or tablet’s normal network settings. RohanOS will not try to join a different network.</div>';}
-if(s.kind==='device')fields='<div class="setup-fields"><label>Device name<input id="setupDeviceName" maxlength="24" value="'+settings.name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" autocomplete="off"></label><label>Appearance<select id="setupAppearance"><option value="dark">Dark glass</option><option value="light">Light glass</option></select></label></div>';
-content.innerHTML='<div class="setup-visual '+s.kind+'">'+svg[s.icon]+'</div><div class="setup-copy"><span class="setup-eyebrow">ROHANOS SETUP</span><h1>'+s.title+'</h1><p>'+s.desc+'</p></div>'+fields;
-if(s.kind==='region'){document.querySelector('#setupRegion').value=settings.region;document.querySelector('#setupKeyboard').value=settings.keyboard;}
-if(s.kind==='device')document.querySelector('#setupAppearance').value=settings.appearance;
-next.textContent=step===steps.length-1?'Start using RohanOS':'Continue';back.classList.toggle('hidden',step===0);
-const refresh=document.querySelector('#refreshNetwork');if(refresh)refresh.onclick=()=>render();}
-function finish(){captureFields();try{localStorage.setItem('rohanos-device-settings',JSON.stringify(settings));localStorage.setItem(KEY,'yes');localStorage.setItem('rohanos-setup-complete-v2','yes');}catch(error){console.warn('Could not save RohanOS setup preferences:',error);}document.body.classList.toggle('light-mode',settings.appearance==='light');overlay.classList.add('hidden');document.body.classList.remove('setup-active');}
-export function initSetup(){if(!overlay||!content||!next||!back)return;try{if(localStorage.getItem(KEY)==='yes')return;}catch(error){console.warn('RohanOS setup storage is unavailable:',error);}document.body.classList.add('setup-active');overlay.classList.remove('hidden');render();next.addEventListener('click',()=>{captureFields();if(step<steps.length-1){step++;render();}else finish();});back.addEventListener('click',()=>{captureFields();if(step>0){step--;render();}});window.addEventListener('online',()=>{if(steps[step].kind==='network')render();});window.addEventListener('offline',()=>{if(steps[step].kind==='network')render();});}
+import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
+import { glyph } from './icons.js';
+import { toast } from './ui.js';
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const STEPS = [
+  { id: 'welcome', label: 'Welcome' },
+  { id: 'region', label: 'Region' },
+  { id: 'network', label: 'Network' },
+  { id: 'account', label: 'Account' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'ready', label: 'Ready' }
+];
+
+const REGIONS = [['GB', 'United Kingdom'], ['US', 'United States'], ['IE', 'Ireland'], ['CA', 'Canada'], ['AU', 'Australia'], ['IN', 'India'], ['DE', 'Germany'], ['FR', 'France']];
+const KEYBOARDS = ['United Kingdom', 'United States', 'German', 'French'];
+
+let draft = null;
+let step = 0;
+let desktopStarter = () => {};
+let lockCallback = null;
+let signinOpen = false;
+
+function el(selector) {
+  return document.querySelector(selector);
+}
+
+export function isSetupComplete() {
+  return !!getSettings().setupComplete;
+}
+
+function capture(validate = true) {
+  const region = el('#setupRegion');
+  if (region) draft.region = region.value;
+  const keyboard = el('#setupKeyboard');
+  if (keyboard) draft.keyboard = keyboard.value;
+  const name = el('#setupName');
+  if (name) draft.userName = name.value.trim() || 'Rohan';
+  const device = el('#setupDevice');
+  if (device) draft.deviceName = (device.value.trim() || 'ROHAN-PC').toUpperCase();
+  const pin = el('#setupPin');
+  if (pin) {
+    const value = pin.value.trim();
+    if (validate && !/^\d{4}$/.test(value)) {
+      const error = el('#setupPinError');
+      if (error) error.textContent = 'Enter exactly four digits.';
+      pin.focus();
+      return false;
+    }
+    if (/^\d{4}$/.test(value)) draft.pin = value;
+  }
+  return true;
+}
+
+function stepWelcome() {
+  return `
+    <div class="setup-art">${'<span class="windows-mark big"><i></i><i></i><i></i><i></i></span>'}</div>
+    <span class="setup-kicker">ROHANOS DEVICE SETUP</span>
+    <h1>Welcome to RohanOS</h1>
+    <p class="setup-lead">Your new Windows-style desktop, with blue glass, real folders and files, and a full set of settings. Let's get it ready in a few quick steps.</p>
+    <ul class="setup-points">
+      <li><span>${glyph('folder')}</span>Files, folders, Notepad and a working Recycle Bin</li>
+      <li><span>${glyph('apps')}</span>Apps, Terminal, Paint, Photos and a browser</li>
+      <li><span>${glyph('palette')}</span>Wallpaper, accent colour, taskbar and accessibility settings</li>
+    </ul>`;
+}
+
+function stepRegion() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · REGION</span>
+    <h1>Set your region</h1>
+    <p class="setup-lead">Choose the country and keyboard layout RohanOS should use for dates, numbers and typing.</p>
+    <div class="setup-fields">
+      <label>Country or region<select id="setupRegion">${REGIONS.map(([code, label]) => `<option value="${code}"${draft.region === code ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+      <label>Keyboard layout<select id="setupKeyboard">${KEYBOARDS.map(name => `<option${draft.keyboard === name ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+    </div>
+    <div class="setup-hint">You can change both later in Settings › Time & language.</div>`;
+}
+
+function stepNetwork() {
+  const online = navigator.onLine;
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · NETWORK</span>
+    <h1>${online ? "You're connected" : 'You appear to be offline'}</h1>
+    <p class="setup-lead">RohanOS uses the internet connection already active on this computer. A browser cannot scan Wi-Fi networks or read passwords.</p>
+    <div class="setup-network">
+      <span class="setup-network-dot ${online ? 'online' : 'offline'}"></span>
+      <div><b>${online ? 'Internet connection detected' : 'No connection detected'}</b><small>${online ? 'Your existing connection is available. Setup can continue.' : 'You can finish setup now and connect through your computer’s network settings.'}</small></div>
+    </div>
+    <div class="setup-hint">The Browser app opens public websites in a window.</div>`;
+}
+
+function stepAccount() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · ACCOUNT</span>
+    <h1>Who's using this PC?</h1>
+    <p class="setup-lead">Give this device a name and create the account you'll use to sign in.</p>
+    <div class="setup-account-preview">
+      <span class="avatar xl" id="setupAvatar" style="background:${draft.avatarColor}">${(draft.userName || 'R').charAt(0).toUpperCase()}</span>
+      <div class="setup-avatar-colours">${ACCENTS.map(accent => `<button class="accent-swatch${draft.avatarColor.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-avatar="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div>
+    </div>
+    <div class="setup-fields">
+      <label>Your name<input id="setupName" value="${draft.userName}" maxlength="24" autocomplete="off"></label>
+      <label>Device name<input id="setupDevice" value="${draft.deviceName}" maxlength="24" autocomplete="off"></label>
+    </div>
+    <div class="setup-fields">
+      <label>Create a 4-digit PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
+      <div class="setup-pin-note"><b>You'll use this to sign in.</b><small>This is a demo desktop, so the PIN is stored in this browser only.</small></div>
+    </div>
+    <div class="setup-field-error" id="setupPinError"></div>`;
+}
+
+function stepPrivacy() {
+  const privacy = draft.privacy;
+  const items = [
+    ['location', 'Location', 'Allow apps to use an approximate location.'],
+    ['diagnostics', 'Diagnostic data', 'Send optional usage data to improve RohanOS.'],
+    ['ads', 'Tailored experiences', 'Use your activity for personalised tips.'],
+    ['findMyDevice', 'Find my device', 'Remember this device for recovery.']
+  ];
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · PRIVACY</span>
+    <h1>Choose privacy settings</h1>
+    <p class="setup-lead">You can change every one of these later in Settings › Privacy & security.</p>
+    <div class="setup-toggles">
+      ${items.map(([key, title, desc]) => `<label class="setup-toggle"><span><b>${title}</b><small>${desc}</small></span><span class="switch"><input type="checkbox" data-setup-privacy="${key}" ${privacy[key] ? 'checked' : ''}><i></i></span></label>`).join('')}
+    </div>`;
+}
+
+function stepAppearance() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · APPEARANCE</span>
+    <h1>Make it yours</h1>
+    <p class="setup-lead">Pick the blue glass look you asked for. Everything here can be changed in Settings later.</p>
+    <div class="setup-theme-grid">
+      <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Dark blue glass</b><small>Recommended</small></button>
+      <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Light blue glass</b><small>Bright and airy</small></button>
+    </div>
+    <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>
+    <div class="setup-wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${draft.wallpaper === wp.id ? ' selected' : ''}" data-setup-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b></button>`).join('')}</div>`;
+}
+
+function stepReady() {
+  const region = REGIONS.find(([code]) => code === draft.region);
+  return `
+    <div class="setup-art small">${glyph('check')}</div>
+    <span class="setup-kicker">STEP ${step + 1} · READY</span>
+    <h1>You're all set, ${draft.userName}</h1>
+    <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
+    <div class="setup-summary">
+      <div><span>Account</span><b>${draft.userName}</b></div>
+      <div><span>Device</span><b>${draft.deviceName}</b></div>
+      <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
+      <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
+      <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
+      <div><span>Sign-in</span><b>4-digit PIN</b></div>
+    </div>`;
+}
+
+const STEP_VIEWS = [stepWelcome, stepRegion, stepNetwork, stepAccount, stepPrivacy, stepAppearance, stepReady];
+
+function renderSetup() {
+  const screen = el('#setupScreen');
+  if (!screen) return;
+  screen.hidden = false;
+  el('#setupStepLabel').textContent = `STEP ${step + 1} OF ${STEPS.length}`;
+  el('#setupContent').innerHTML = STEP_VIEWS[step]();
+  el('#setupBack').disabled = step === 0;
+  el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
+  el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
+
+  screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
+    button.onclick = () => {
+      draft.avatarColor = button.dataset.setupAvatar;
+      const avatar = el('#setupAvatar');
+      if (avatar) avatar.style.background = draft.avatarColor;
+      screen.querySelectorAll('[data-setup-avatar]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  screen.querySelectorAll('[data-setup-privacy]').forEach(input => {
+    input.onchange = () => {
+      draft.privacy = { ...draft.privacy, [input.dataset.setupPrivacy]: input.checked };
+    };
+  });
+  screen.querySelectorAll('[data-setup-theme]').forEach(button => {
+    button.onclick = () => {
+      draft.theme = button.dataset.setupTheme;
+      updateSettings({ theme: draft.theme });
+      screen.querySelectorAll('[data-setup-theme]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  screen.querySelectorAll('[data-setup-accent]').forEach(button => {
+    button.onclick = () => {
+      draft.accent = button.dataset.setupAccent;
+      updateSettings({ accent: draft.accent });
+      screen.querySelectorAll('[data-setup-accent]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  screen.querySelectorAll('[data-setup-wallpaper]').forEach(button => {
+    button.onclick = () => {
+      draft.wallpaper = button.dataset.setupWallpaper;
+      updateSettings({ wallpaper: draft.wallpaper });
+      screen.querySelectorAll('[data-setup-wallpaper]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  const nameInput = el('#setupName');
+  if (nameInput) {
+    nameInput.oninput = () => {
+      const avatar = el('#setupAvatar');
+      if (avatar) avatar.textContent = (nameInput.value.trim() || 'R').charAt(0).toUpperCase();
+    };
+  }
+  const pinInput = el('#setupPin');
+  if (pinInput) {
+    pinInput.oninput = () => {
+      pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+      const error = el('#setupPinError');
+      if (error) error.textContent = '';
+    };
+  }
+}
+
+async function finishSetup() {
+  updateSettings({ ...draft, setupComplete: true });
+  const screen = el('#setupScreen');
+  if (screen) screen.hidden = true;
+  const boot = el('#bootScreen');
+  const status = el('.boot-status');
+  if (boot) {
+    boot.hidden = false;
+    if (status) status.textContent = 'Setting things up…';
+    await delay(900);
+    if (status) status.textContent = 'Almost there…';
+    await delay(800);
+    boot.hidden = true;
+  }
+  showLock(unlockAndStart);
+}
+
+export function startSetup(onDesktop) {
+  desktopStarter = onDesktop;
+  draft = { ...getSettings(), privacy: { ...getSettings().privacy } };
+  step = 0;
+  const screen = el('#setupScreen');
+  if (!screen) return;
+  const next = el('#setupNext');
+  const back = el('#setupBack');
+  next.onclick = () => {
+    if (!capture(true)) return;
+    if (step < STEPS.length - 1) {
+      step++;
+      renderSetup();
+    } else {
+      finishSetup();
+    }
+  };
+  back.onclick = () => {
+    capture(false);
+    if (step > 0) {
+      step--;
+      renderSetup();
+    }
+  };
+  renderSetup();
+}
+
+export function showBoot({ duration = 1000, status = 'Starting RohanOS…' } = {}) {
+  const boot = el('#bootScreen');
+  const statusEl = el('.boot-status');
+  if (!boot) return Promise.resolve();
+  if (statusEl) statusEl.textContent = status;
+  boot.hidden = false;
+  return delay(duration).then(() => {
+    boot.hidden = true;
+  });
+}
+
+function unlockAndStart() {
+  try {
+    sessionStorage.setItem('rohanos.unlocked', '1');
+  } catch {
+    /* ignore */
+  }
+  hideLock();
+  desktopStarter();
+}
+
+function hideLock() {
+  const lock = el('#lockScreen');
+  if (!lock) return;
+  lock.hidden = true;
+  lock.classList.remove('signin-open');
+  const panel = el('#signIn');
+  if (panel) panel.hidden = true;
+  signinOpen = false;
+  lockCallback = null;
+}
+
+function openSignin() {
+  const lock = el('#lockScreen');
+  if (!lock || signinOpen) return;
+  signinOpen = true;
+  lock.classList.add('signin-open');
+  const panel = el('#signIn');
+  if (panel) panel.hidden = false;
+  const s = getSettings();
+  const input = el('#pinInput');
+  if (input) {
+    input.value = '';
+    input.placeholder = s.pin ? 'PIN' : 'Press Enter to sign in';
+    setTimeout(() => input.focus(), 220);
+  }
+  const msg = el('#signinMsg');
+  if (msg) msg.textContent = '';
+}
+
+function attemptSignin() {
+  const s = getSettings();
+  const input = el('#pinInput');
+  const msg = el('#signinMsg');
+  if (!s.pin || (input && input.value === s.pin)) {
+    unlockAndStart();
+    return;
+  }
+  if (msg) msg.textContent = "That PIN isn't correct. Try again.";
+  const form = el('#signinForm');
+  if (form) {
+    form.classList.remove('shake');
+    void form.offsetWidth;
+    form.classList.add('shake');
+  }
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
+function lockPowerMenu(anchor) {
+  const lock = el('#lockScreen');
+  if (!lock) return;
+  const existing = lock.querySelector('.lock-power-menu');
+  if (existing) {
+    existing.remove();
+    return;
+  }
+  const menu = document.createElement('div');
+  menu.className = 'lock-power-menu';
+  menu.innerHTML = `<button data-lock-power="restart">${glyph('restart')}Restart</button><button data-lock-power="shutdown">${glyph('power')}Shut down</button>`;
+  const rect = anchor.getBoundingClientRect();
+  menu.style.right = Math.max(12, window.innerWidth - rect.right) + 'px';
+  menu.style.top = '0px';
+  lock.append(menu);
+  const menuHeight = menu.offsetHeight;
+  menu.style.top = rect.top < window.innerHeight / 2
+    ? Math.min(window.innerHeight - menuHeight - 10, rect.bottom + 8) + 'px'
+    : Math.max(10, rect.top - menuHeight - 8) + 'px';
+  menu.querySelector('[data-lock-power="restart"]').onclick = () => {
+    menu.remove();
+    hideLock();
+    restartSession();
+  };
+  menu.querySelector('[data-lock-power="shutdown"]').onclick = () => {
+    menu.remove();
+    hideLock();
+    showPowerOff();
+  };
+  setTimeout(() => {
+    const close = event => {
+      if (!menu.contains(event.target)) {
+        menu.remove();
+        document.removeEventListener('pointerdown', close);
+      }
+    };
+    document.addEventListener('pointerdown', close);
+  }, 0);
+}
+
+export function showLock(onUnlocked) {
+  const lock = el('#lockScreen');
+  if (!lock) return;
+  lockCallback = onUnlocked || unlockAndStart;
+  const s = getSettings();
+  const avatar = el('#signinAvatar');
+  const name = el('#signinName');
+  if (avatar) {
+    avatar.textContent = (s.userName || 'R').charAt(0).toUpperCase();
+    avatar.style.background = s.avatarColor;
+  }
+  if (name) name.textContent = s.userName;
+  lock.hidden = false;
+  lock.classList.remove('signin-open');
+  const signInPanel = el('#signIn');
+  if (signInPanel) signInPanel.hidden = true;
+  signinOpen = false;
+
+  const power = el('#lockPower');
+  const power2 = el('#lockPower2');
+  if (power) power.onclick = event => { event.stopPropagation(); lockPowerMenu(power); };
+  if (power2) power2.onclick = event => { event.stopPropagation(); lockPowerMenu(power2); };
+  const access = el('#lockAccess');
+  if (access) access.onclick = () => toast('Accessibility settings open after you sign in');
+  const signinGo = el('#signinGo');
+  if (signinGo) signinGo.onclick = () => attemptSignin();
+  const pin = el('#pinInput');
+  if (pin) {
+    pin.onkeydown = event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        attemptSignin();
+      }
+    };
+    pin.oninput = () => {
+      pin.value = pin.value.replace(/\D/g, '').slice(0, 4);
+    };
+  }
+  const options = el('#signinOptions');
+  if (options) options.onclick = () => toast('PIN is the only sign-in option in this demo');
+  const hint = el('#signinHint');
+  if (hint) hint.onclick = () => toast('Your PIN is the four digits you chose during setup');
+  lock.onpointerdown = event => {
+    if (event.target.closest('button, input, .lock-power-menu')) return;
+    openSignin();
+  };
+  if (!lock.dataset.bound) {
+    lock.dataset.bound = '1';
+    document.addEventListener('keydown', event => {
+      if (lock.hidden) return;
+      if (!signinOpen) {
+        if (event.key.length === 1 || event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openSignin();
+        }
+      } else if (event.key === 'Escape') {
+        lock.classList.remove('signin-open');
+        signinOpen = false;
+      }
+    });
+  }
+}
+
+export function showPowerOff() {
+  const off = el('#powerOffScreen');
+  if (!off) return;
+  off.hidden = false;
+  const button = el('#powerOnButton');
+  if (button) {
+    button.onclick = async () => {
+      off.hidden = true;
+      await showBoot({ duration: 1400, status: 'Restarting…' });
+      showLock(unlockAndStart);
+    };
+  }
+}
+
+export function startSession(onDesktop) {
+  desktopStarter = onDesktop;
+  return showBoot({ duration: 900 }).then(() => {
+    let unlocked = false;
+    try {
+      unlocked = sessionStorage.getItem('rohanos.unlocked') === '1';
+    } catch {
+      unlocked = false;
+    }
+    if (!getSettings().setupComplete) {
+      startSetup(onDesktop);
+      return;
+    }
+    if (unlocked) {
+      onDesktop();
+      return;
+    }
+    showLock(unlockAndStart);
+  });
+}
+
+export function lockSession() {
+  showLock(unlockAndStart);
+}
+
+export function signOutSession() {
+  try {
+    sessionStorage.removeItem('rohanos.unlocked');
+  } catch {
+    /* ignore */
+  }
+  showLock(unlockAndStart);
+}
+
+export async function restartSession() {
+  try {
+    sessionStorage.removeItem('rohanos.unlocked');
+  } catch {
+    /* ignore */
+  }
+  await showBoot({ duration: 1400, status: 'Restarting…' });
+  showLock(unlockAndStart);
+}
+
+export function shutdownSession() {
+  showPowerOff();
+}
+
+export function replaySetup() {
+  startSetup(desktopStarter);
+}
+
+export { lockCallback };

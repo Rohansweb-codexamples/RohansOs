@@ -1,0 +1,164 @@
+const KEY = 'rohanos.settings.v1';
+
+export const WALLPAPERS = [
+  { id: 'bloom', name: 'Bloom', hint: 'Deep blue glass bloom' },
+  { id: 'waves', name: 'Waves', hint: 'Soft blue silk ripples' },
+  { id: 'aurora', name: 'Aurora', hint: 'Teal and violet glow' },
+  { id: 'abstract', name: 'Ribbon', hint: 'Folded glass ribbons' },
+  { id: 'solid', name: 'Midnight', hint: 'Clean navy gradient' }
+];
+
+export const ACCENTS = [
+  { id: 'blue', name: 'Windows blue', hex: '#4cc2ff' },
+  { id: 'sky', name: 'Sky', hex: '#7ad7ff' },
+  { id: 'teal', name: 'Teal', hex: '#43e0c8' },
+  { id: 'violet', name: 'Violet', hex: '#a98bff' },
+  { id: 'pink', name: 'Pink', hex: '#ff8ac2' },
+  { id: 'green', name: 'Mint', hex: '#68e08c' },
+  { id: 'amber', name: 'Amber', hex: '#ffc45c' },
+  { id: 'rose', name: 'Rose', hex: '#ff7b7b' }
+];
+
+export const DEFAULTS = {
+  setupComplete: false,
+  userName: 'Rohan',
+  deviceName: 'ROHAN-PC',
+  pin: '1234',
+  avatarColor: '#4cc2ff',
+  region: 'GB',
+  keyboard: 'United Kingdom',
+  theme: 'dark',
+  accent: '#4cc2ff',
+  wallpaper: 'bloom',
+  transparency: true,
+  animations: true,
+  taskbar: 'center',
+  clock24: true,
+  showSeconds: false,
+  showDesktopIcons: true,
+  brightness: 100,
+  volume: 70,
+  nightLight: false,
+  textScale: 100,
+  reduceMotion: false,
+  highContrast: false,
+  cursorLarge: false,
+  sounds: true,
+  dnd: false,
+  wifi: true,
+  bluetooth: false,
+  airplane: false,
+  batterySaver: false,
+  privacy: { location: false, diagnostics: true, ads: false, findMyDevice: true },
+  defaultApps: { text: 'notepad', image: 'photos' },
+  startupApps: [],
+  updateChecked: null
+};
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function merge(base, patch) {
+  const out = { ...base };
+  Object.entries(patch || {}).forEach(([key, value]) => {
+    if (value && typeof value === 'object' && !Array.isArray(value) && base[key] && typeof base[key] === 'object') {
+      out[key] = { ...base[key], ...value };
+    } else {
+      out[key] = value;
+    }
+  });
+  return out;
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return clone(DEFAULTS);
+    return merge(clone(DEFAULTS), JSON.parse(raw));
+  } catch {
+    return clone(DEFAULTS);
+  }
+}
+
+let state = load();
+const listeners = new Set();
+
+export function getSettings() {
+  return state;
+}
+
+export function updateSettings(patch, options = {}) {
+  state = merge(state, patch);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* storage may be full or blocked — the session keeps working */
+  }
+  applySettings();
+  if (!options.silent) listeners.forEach(fn => fn(state));
+  return state;
+}
+
+export function subscribeSettings(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#4cc2ff').replace('#', '');
+  const value = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const num = parseInt(value, 16);
+  return `${(num >> 16) & 255},${(num >> 8) & 255},${num & 255}`;
+}
+
+export function applySettings() {
+  const root = document.documentElement;
+  root.dataset.wallpaper = state.wallpaper;
+  root.dataset.taskbar = state.taskbar;
+  root.classList.toggle('theme-light', state.theme === 'light');
+  root.classList.toggle('no-transparency', !state.transparency);
+  root.classList.toggle('reduce-motion', state.reduceMotion || !state.animations);
+  root.classList.toggle('high-contrast', state.highContrast);
+  root.classList.toggle('cursor-large', state.cursorLarge);
+  root.classList.toggle('night-light-on', !!state.nightLight);
+  root.classList.toggle('no-desktop-icons', !state.showDesktopIcons);
+  root.style.setProperty('--accent', state.accent);
+  root.style.setProperty('--accent-rgb', hexToRgb(state.accent));
+  root.style.setProperty('--brightness', String(state.brightness / 100));
+  root.style.setProperty('--ui-zoom', String(state.textScale / 100));
+  root.style.setProperty('--avatar', state.avatarColor);
+}
+
+export function storageUsage() {
+  let bytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      bytes += (key.length + (localStorage.getItem(key) || '').length) * 2;
+    }
+  } catch {
+    bytes = 0;
+  }
+  return bytes;
+}
+
+export function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+export function resetAll() {
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem('rohanos.fs.v1');
+    localStorage.removeItem('rohanos.notes.v1');
+    localStorage.removeItem('rohanos.notifications.v1');
+    localStorage.removeItem('rohanos.recent.v1');
+    localStorage.removeItem('rohanos.welcomed');
+  } catch {
+    /* ignore */
+  }
+  state = clone(DEFAULTS);
+}

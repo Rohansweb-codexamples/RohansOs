@@ -1,127 +1,188 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-wallpaper="bloom" data-taskbar="center">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#073d83">
-  <title>RohanOS</title>
+  <meta name="theme-color" content="#062347">
+  <title>RohanOS — Windows-style desktop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/main.css?v=blue20261216">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/windows.css">
+  <link rel="stylesheet" href="styles/apps.css">
   <link rel="stylesheet" href="styles/setup.css">
 </head>
 <body>
+<div id="screen" class="screen">
   <main id="desktop" class="desktop">
-    <div class="wallpaper-glow glow-one"></div><div class="wallpaper-glow glow-two"></div>
-    <div id="activeAppLabel" class="sr-only">Desktop</div>
-    <section class="desktop-icons" aria-label="Desktop shortcuts">
-      <button class="desktop-icon" data-open="files"><span class="app-icon icon-files" data-icon="files"></span><span>Files</span></button>
-      <button class="desktop-icon" data-open="browser"><span class="app-icon icon-browser" data-icon="browser"></span><span>Browser</span></button>
-      <button class="desktop-icon" data-open="notes"><span class="app-icon icon-notes" data-icon="notes"></span><span>Notes</span></button>
-      <button class="desktop-icon" data-open="settings"><span class="app-icon icon-settings" data-icon="settings"></span><span>Settings</span></button>
+    <div class="wallpaper-layer">
+      <div class="wallpaper-art"></div>
+      <div class="wallpaper-vignette"></div>
+      <div class="night-light"></div>
+    </div>
+
+    <section id="desktopIcons" class="desktop-icons" aria-label="Desktop icons"></section>
+    <section id="windowLayer" class="window-layer" aria-label="Open windows"></section>
+    <div id="snapPreview" class="snap-preview" hidden></div>
+
+    <section id="widgetPanel" class="widget-panel" hidden aria-label="Widgets">
+      <div class="panel-head"><strong>Widgets</strong><button class="icon-btn" id="widgetsClose" aria-label="Close widgets"><span data-icon="close"></span></button></div>
+      <div class="widget-card weather-card">
+        <div class="weather-top"><span class="weather-emoji">☁</span><div><b>12°</b><small>London · Mostly cloudy</small></div></div>
+        <div class="weather-days">
+          <span><small>Thu</small><b>11°</b></span><span><small>Fri</small><b>13°</b></span><span><small>Sat</small><b>12°</b></span><span><small>Sun</small><b>10°</b></span><span><small>Mon</small><b>9°</b></span>
+        </div>
+      </div>
+      <div class="widget-row">
+        <div class="widget-card"><small>Today</small><b id="widgetDate">—</b><span>No events today</span></div>
+        <div class="widget-card"><small>Storage</small><b id="widgetStorage">—</b><span>Local storage used</span></div>
+      </div>
+      <div class="widget-card tip-card"><small>TIP OF THE DAY</small><p>Right-click the desktop to create folders, open display settings or change your wallpaper.</p></div>
     </section>
-    <section id="windowLayer" class="window-layer" aria-live="polite"></section>
-    <section id="launcher" class="start-menu hidden" aria-label="Start menu">
-      <div class="start-search"><span>⌕</span><input id="appSearch" type="search" placeholder="Search for apps, settings and documents…" aria-label="Search apps"></div>
-      <div class="start-section-head"><strong>Pinned</strong><button type="button" id="allAppsLabel">All apps <span>›</span></button></div>
-      <div id="appGrid" class="app-grid"></div>
-      <div class="start-recommended"><div class="start-section-head"><strong>Recommended</strong><span>More ›</span></div><div class="recommended-item"><span class="recommended-icon">▤</span><span><b>Welcome to RohanOS</b><small>Get started with your desktop</small></span></div></div>
-      <div class="start-userbar"><span class="user-avatar">R</span><b>Rohan</b><button type="button" id="startPower" aria-label="Power options">⏻</button></div>
+
+    <section id="startMenu" class="start-menu" hidden aria-label="Start menu">
+      <div class="start-search"><span data-icon="search"></span><input id="startSearch" type="search" placeholder="Search for apps, settings and files" autocomplete="off" aria-label="Search apps and files"></div>
+      <div class="start-scroll">
+        <div class="start-head"><strong>Pinned</strong><button id="allAppsBtn" class="ghost-btn">All apps <span data-icon="chevronRight"></span></button></div>
+        <div id="pinnedGrid" class="app-grid"></div>
+        <div id="allAppsList" class="all-apps" hidden></div>
+        <div id="startResults" class="start-results" hidden></div>
+        <div id="startDefault" class="start-default">
+          <div class="start-head"><strong>Recommended</strong><button id="moreFilesBtn" class="ghost-btn">More <span data-icon="chevronRight"></span></button></div>
+          <div id="recommendedList" class="recommended-list"></div>
+        </div>
+      </div>
+      <div class="start-user">
+        <span id="startAvatar" class="avatar">R</span>
+        <span class="start-user-name"><b id="startUserName">Rohan</b><small id="startUserDevice">RohanOS-PC</small></span>
+        <button id="powerButton" class="icon-btn" aria-label="Power options"><span data-icon="power"></span></button>
+      </div>
     </section>
-    <section id="quickPanel" class="quick-panel hidden" aria-label="Quick settings">
-      <div class="quick-toggles"><button class="quick-toggle active" type="button"><span>◉</span>Wi-Fi</button><button class="quick-toggle active" type="button"><span>⌁</span>Bluetooth</button><button class="quick-toggle" type="button"><span>✈</span>Airplane mode</button><button class="quick-toggle" type="button"><span>◐</span>Battery saver</button></div>
-      <div class="brightness-row"><span>☼</span><input type="range" min="30" max="100" value="85" aria-label="Brightness"></div>
-      <div class="quick-bottom"><span>Connected device</span><button id="toggleTheme" type="button">Appearance</button></div>
+
+    <section id="quickPanel" class="quick-panel" hidden aria-label="Quick settings">
+      <div class="quick-grid">
+        <button class="quick-tile" data-quick="wifi"><span data-icon="wifi"></span><b>Wi-Fi</b><small>Home network</small></button>
+        <button class="quick-tile" data-quick="bluetooth"><span data-icon="bluetooth"></span><b>Bluetooth</b><small>Not connected</small></button>
+        <button class="quick-tile" data-quick="airplane"><span data-icon="airplane"></span><b>Airplane mode</b><small>Off</small></button>
+        <button class="quick-tile" data-quick="batterySaver"><span data-icon="battery"></span><b>Battery saver</b><small>86%</small></button>
+        <button class="quick-tile" data-quick="nightLight"><span data-icon="moon"></span><b>Night light</b><small>Off</small></button>
+        <button class="quick-tile" data-quick="accessibility"><span data-icon="accessibility"></span><b>Accessibility</b><small>Settings</small></button>
+      </div>
+      <div class="quick-slider"><span data-icon="sun"></span><input id="brightnessSlider" type="range" min="30" max="100" value="100" aria-label="Brightness"></div>
+      <div class="quick-slider"><span data-icon="volume"></span><input id="volumeSlider" type="range" min="0" max="100" value="70" aria-label="Volume"></div>
+      <div class="quick-footer">
+        <button id="quickTheme" class="quick-footer-btn"><span data-icon="moon"></span><span id="quickThemeLabel">Dark</span></button>
+        <button id="quickSettingsBtn" class="quick-footer-btn" aria-label="All settings"><span data-icon="gear"></span></button>
+      </div>
+      <div class="quick-battery"><span data-icon="battery"></span><span><b>86%</b> — 5 hr 20 min remaining</span></div>
     </section>
+
+    <section id="notificationCenter" class="notification-center" hidden aria-label="Notifications and calendar">
+      <div class="notif-calendar">
+        <div class="cal-head"><button id="calPrev" class="icon-btn" aria-label="Previous month">‹</button><strong id="calMonth">—</strong><button id="calNext" class="icon-btn" aria-label="Next month">›</button></div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+      <div class="notif-head"><strong>Notifications</strong><div class="notif-actions"><button id="dndToggle" class="ghost-btn">Do not disturb</button><button id="clearNotifs" class="ghost-btn">Clear all</button></div></div>
+      <div id="notifList" class="notif-list"></div>
+    </section>
+
+    <section id="searchOverlay" class="search-overlay" hidden aria-label="Search">
+      <div class="search-card">
+        <div class="search-input-row"><span data-icon="search"></span><input id="globalSearch" type="search" placeholder="Search apps, files and settings" autocomplete="off" aria-label="Search everything"><button id="searchClose" class="icon-btn" aria-label="Close search"><span data-icon="close"></span></button></div>
+        <div id="searchResults" class="search-results"></div>
+        <div class="search-hint">Tip: press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search from anywhere</div>
+      </div>
+    </section>
+
+    <section id="taskView" class="task-view" hidden aria-label="Task view">
+      <div class="panel-head"><strong>Task view</strong><button id="taskViewClose" class="icon-btn" aria-label="Close task view"><span data-icon="close"></span></button></div>
+      <div id="taskViewGrid" class="task-view-grid"></div>
+    </section>
+
+    <div id="powerMenu" class="power-menu" hidden>
+      <button data-power="lock"><span data-icon="lock"></span>Lock</button>
+      <button data-power="signout"><span data-icon="user"></span>Sign out</button>
+      <button data-power="restart"><span data-icon="restart"></span>Restart</button>
+      <button data-power="shutdown"><span data-icon="power"></span>Shut down</button>
+    </div>
+
     <footer class="taskbar">
-      <div class="taskbar-left"><button class="taskbar-widget" type="button" aria-label="Widgets"><span class="widget-weather">☀</span><span><b>18°</b><small>Mostly sunny</small></span></button></div>
-      <nav class="taskbar-center" id="dock" aria-label="Taskbar apps">
-        <button class="taskbar-button start-button" data-open="launcher" aria-label="Start"><span class="windows-mark"><i></i><i></i><i></i><i></i></span></button>
-        <button class="taskbar-button search-button" id="startSearchButton" aria-label="Search"><span>⌕</span><small>Search</small></button>
-        <span class="taskbar-separator"></span>
-        <button class="taskbar-button pinned-app" data-open="browser" title="Browser"><span data-icon="browser"></span></button>
-        <button class="taskbar-button pinned-app" data-open="files" title="File Explorer"><span data-icon="files"></span></button>
-        <button class="taskbar-button pinned-app" data-open="notes" title="Notes"><span data-icon="notes"></span></button>
-        <button class="taskbar-button pinned-app" data-open="calculator" title="Calculator"><span data-icon="calculator"></span></button>
-        <button class="taskbar-button pinned-app" data-open="settings" title="Settings"><span data-icon="settings"></span></button>
+      <div class="taskbar-left">
+        <button id="widgetsButton" class="taskbar-btn widgets-btn" aria-label="Widgets"><span class="weather-emoji small">☁</span><span class="widgets-text"><b>12°</b><small>London</small></span></button>
+      </div>
+      <nav class="taskbar-center" aria-label="Taskbar">
+        <button id="startButton" class="taskbar-btn start-button" aria-label="Start"><span class="windows-mark"><i></i><i></i><i></i><i></i></span></button>
+        <button id="searchButton" class="taskbar-btn search-pill" aria-label="Search"><span data-icon="search"></span><span class="search-pill-text">Search</span></button>
+        <button id="taskViewButton" class="taskbar-btn" aria-label="Task view"><span data-icon="taskview"></span></button>
+        <div id="runningApps" class="running-apps"></div>
       </nav>
-      <div class="taskbar-tray"><button class="tray-status" id="quickSettings" aria-label="Quick settings"><span>⌃</span><span>◖</span><span>◉</span></button><button class="tray-clock" type="button"><span id="clock">--:--</span><small id="dateLabel">--/--/----</small></button></div>
+      <div class="taskbar-tray">
+        <button id="trayButton" class="tray-btn tray-status" aria-label="Quick settings"><span data-icon="wifi"></span><span data-icon="volume"></span><span data-icon="battery"></span></button>
+        <button id="clockButton" class="tray-btn tray-clock" aria-label="Date and time"><span id="clockTime">--:--</span><span id="clockDate">--</span></button>
+        <button id="notifButton" class="tray-btn notif-btn" aria-label="Notifications"><span data-icon="bell"></span><i id="notifDot" class="notif-dot" hidden></i></button>
+      </div>
     </footer>
-    <div id="toast" class="toast" role="status"></div>
+
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+    <div id="contextMenu" class="context-menu" hidden></div>
+    <div id="modalLayer" class="modal-layer" hidden></div>
   </main>
-  <section id="setupOverlay" class="boot-screen" aria-label="RohanOS first-time setup">
-    <style>
-      .boot-screen{position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:minmax(250px,30%) 1fr;min-height:100dvh;overflow:auto;color:#f5f9ff;font-family:'DM Sans',sans-serif;background:radial-gradient(ellipse at 12% 12%,#245b9c 0,transparent 42%),radial-gradient(ellipse at 90% 85%,#263e91 0,transparent 42%),linear-gradient(135deg,#07172e,#102b50 48%,#101c42)}
-      .boot-screen:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 25%,#ffffff08 50%,transparent 72%);background-size:220% 100%;animation:boot-shine 12s linear infinite}
-      @keyframes boot-shine{to{background-position:-220% 0}}
-      .boot-side{position:relative;z-index:1;display:flex;flex-direction:column;padding:clamp(26px,5vw,58px);border-right:1px solid #b8d9ff26;background:#d9eaff0a;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px)}
-      .boot-brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;letter-spacing:.2px}
-      .boot-logo{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#d9f1ff,#65b5ff);color:#09284c;font-size:24px;box-shadow:0 8px 30px #4da9ff55}
-      .boot-side-copy{margin-top:auto;margin-bottom:auto;padding:55px 0}
-      .boot-side-copy small,.boot-kicker{font-size:10px;letter-spacing:2.5px;font-weight:800;color:#91cfff}
-      .boot-side-copy h2{font-size:clamp(28px,3.5vw,43px);line-height:1.08;letter-spacing:-1.5px;margin:14px 0}
-      .boot-side-copy p{max-width:310px;color:#b9cde5;font-size:14px;line-height:1.8}
-      .boot-progress{display:grid;gap:13px}
-      .boot-progress-item{display:flex;align-items:center;gap:12px;color:#8ea9c8;font-size:12px;font-weight:600}
-      .boot-progress-item .num{width:27px;height:27px;border:1px solid #9bcaff55;border-radius:50%;display:grid;place-items:center;font-size:11px}
-      .boot-progress-item.active{color:#fff}.boot-progress-item.active .num{background:#8bcaff;color:#092747;border-color:#8bcaff;box-shadow:0 0 22px #65baff66}
-      .boot-progress-item.done .num{background:#235f9b;border-color:#65baff;color:#fff}
-      .boot-main{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;width:min(900px,100%);padding:clamp(28px,7vw,100px);margin:0 auto}
-      .boot-step-count{color:#9dcfff;font-size:11px;letter-spacing:2px;font-weight:800}
-      .boot-main h1{font-size:clamp(34px,5vw,58px);letter-spacing:-2px;line-height:1.04;margin:18px 0 14px}
-      .boot-description{max-width:590px;color:#c2d5eb;font-size:16px;line-height:1.8;margin:0 0 32px}
-      .boot-art{width:88px;height:88px;border-radius:27px;display:grid;place-items:center;margin-bottom:30px;background:linear-gradient(145deg,#ffffff2c,#8dcaff16);border:1px solid #c4e5ff55;box-shadow:inset 0 1px #ffffff40,0 18px 45px #020d234d;backdrop-filter:blur(22px)}
-      .boot-art svg{width:48px;height:48px;fill:none;stroke:#b9e2ff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-      .boot-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:660px}
-      .boot-fields label{display:grid;gap:9px;color:#d7e8fa;font-size:12px;font-weight:700}
-      .boot-fields input,.boot-fields select{height:52px;width:100%;padding:0 15px;border-radius:13px;border:1px solid #b9ddff48;background:#d9edff12;color:#fff;font:inherit;outline:none;backdrop-filter:blur(18px)}
-      .boot-fields select option{background:#102b50;color:white}.boot-fields input:focus,.boot-fields select:focus{border-color:#8ccaff;box-shadow:0 0 0 3px #6bbaff22}
-      .boot-network{display:flex;align-items:flex-start;gap:15px;max-width:650px;padding:21px;border:1px solid #b9ddff42;border-radius:18px;background:#d9edff12;box-shadow:inset 0 1px #ffffff18;backdrop-filter:blur(20px)}
-      .boot-network-dot{width:12px;height:12px;border-radius:50%;margin-top:4px;background:#66e2b1;box-shadow:0 0 18px #66e2b188;flex:none}
-      .boot-network strong{display:block;font-size:15px}.boot-network p{margin:7px 0 0;color:#b9cde5;font-size:12px;line-height:1.7}
-      .boot-actions{display:flex;align-items:center;gap:12px;margin-top:46px;padding-top:22px;border-top:1px solid #c5e2ff25;max-width:680px}
-      .boot-actions button{height:49px;padding:0 25px;border-radius:13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:.18s}
-      .boot-next{margin-left:auto;border:1px solid #d6efff;background:linear-gradient(135deg,#d8f2ff,#72bdff);color:#092849;box-shadow:0 10px 30px #399cff35}
-      .boot-next:hover{transform:translateY(-2px);box-shadow:0 14px 34px #399cff55}
-      .boot-back{border:1px solid #b9ddff48;background:#d9edff12;color:#e8f5ff}.boot-back:disabled{visibility:hidden}
-      .boot-footer-note{margin-top:22px;color:#7998bb;font-size:11px}
-      @media(max-width:760px){.boot-screen{grid-template-columns:1fr}.boot-side{padding:18px 22px;border-right:0;border-bottom:1px solid #b8d9ff26}.boot-side-copy{display:none}.boot-progress{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}.boot-progress-item{font-size:0}.boot-progress-item .num{width:25px;height:25px}.boot-main{padding:35px 24px 28px}.boot-main h1{font-size:38px}.boot-description{font-size:14px;margin-bottom:25px}.boot-art{width:68px;height:68px;margin-bottom:22px}.boot-art svg{width:37px;height:37px}.boot-fields{grid-template-columns:1fr}.boot-actions{margin-top:32px}.boot-footer-note{margin-top:15px}}
-    </style>
-    <aside class="boot-side">
-      <div class="boot-brand"><span class="boot-logo">R</span><span>RohanOS</span></div>
-      <div class="boot-side-copy"><small>YOUR DESKTOP. YOUR WAY.</small><h2>A fresh start,<br>made yours.</h2><p>Let's get your device ready. A few quick steps and your RohanOS workspace will be ready to use.</p></div>
-      <nav class="boot-progress" id="bootProgress" aria-label="Setup progress"></nav>
+
+  <div id="bootScreen" class="boot-screen" hidden>
+    <div class="boot-logo"><span class="windows-mark big"><i></i><i></i><i></i><i></i></span></div>
+    <div class="boot-name">RohanOS</div>
+    <div class="boot-spinner"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="boot-status">Starting RohanOS…</div>
+  </div>
+
+  <div id="lockScreen" class="lock-screen" hidden>
+    <div class="wallpaper-art"></div><div class="wallpaper-vignette"></div>
+    <div class="lock-top">
+      <span class="lock-weather"><span data-icon="weather"></span> London · 12° · Mostly cloudy</span>
+      <span class="lock-top-right"><button id="lockAccess" class="icon-btn" aria-label="Accessibility"><span data-icon="accessibility"></span></button><button id="lockPower" class="icon-btn" aria-label="Power"><span data-icon="power"></span></button></span>
+    </div>
+    <div id="lockClock" class="lock-clock">
+      <div id="lockTime">16:00</div>
+      <div id="lockDate">Wednesday, 16 December</div>
+      <div class="lock-hint">Click anywhere or press any key to sign in</div>
+    </div>
+    <div id="signIn" class="sign-in" hidden>
+      <span id="signinAvatar" class="avatar xl">R</span>
+      <h1 id="signinName">Rohan</h1>
+      <div id="signinForm" class="signin-form">
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" aria-label="PIN">
+        <button id="signinGo" class="signin-go" aria-label="Sign in"><span data-icon="arrowRight"></span></button>
+      </div>
+      <div id="signinMsg" class="signin-msg"></div>
+      <div class="signin-options"><button id="signinOptions" class="link-btn">Sign-in options</button><button id="signinHint" class="link-btn">PIN hint</button></div>
+    </div>
+    <div class="lock-bottom"><button id="lockPower2" class="icon-btn" aria-label="Power"><span data-icon="power"></span></button></div>
+  </div>
+
+  <div id="setupScreen" class="setup-screen" hidden>
+    <aside class="setup-rail">
+      <div class="setup-brand"><span class="windows-mark"><i></i><i></i><i></i><i></i></span><span>RohanOS</span></div>
+      <div class="setup-rail-copy"><small>WINDOWS-STYLE DESKTOP</small><h2>A fresh start,<br>made yours.</h2><p>Let's set up your region, account and the blue glass look for your new desktop.</p></div>
+      <ol id="setupSteps" class="setup-steps"></ol>
+      <div class="setup-rail-foot">Your choices are saved in this browser.</div>
     </aside>
-    <main class="boot-main">
-      <div id="bootStepCount" class="boot-step-count">STEP 1 OF 4</div>
-      <div id="bootStepContent"></div>
-      <div class="boot-actions"><button id="bootBack" class="boot-back" type="button" disabled>Back</button><button id="bootNext" class="boot-next" type="button">Get started</button></div>
-      <div class="boot-footer-note">Your preferences are saved on this device.</div>
+    <main class="setup-main">
+      <div class="setup-top"><span id="setupStepLabel" class="setup-step-label">STEP 1 OF 6</span><span class="setup-top-note">RohanOS Setup</span></div>
+      <div id="setupContent" class="setup-content"></div>
+      <div class="setup-actions">
+        <button id="setupBack" class="btn ghost" type="button">Back</button>
+        <button id="setupNext" class="btn primary" type="button">Continue</button>
+      </div>
     </main>
-  </section>
-  <script>
-  (function(){
-    const overlay=document.getElementById('setupOverlay'),body=document.getElementById('bootStepContent'),counter=document.getElementById('bootStepCount'),next=document.getElementById('bootNext'),back=document.getElementById('bootBack'),progress=document.getElementById('bootProgress');
-    const KEY='rohanos-setup-complete-v6';let step=0;
-    const data={region:'GB',keyboard:'United Kingdom',name:'RohanOS-PC',appearance:'dark'};
-    const icons=['<svg viewBox="0 0 64 64"><path d="M32 5 38 24 57 32 38 40 32 59 25 40 7 32 25 24Z"/><path d="m48 5 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/></svg>','<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="25"/><path d="M7 32h50M32 7c8 8 12 16 12 25S40 49 32 57C24 49 20 41 20 32S24 15 32 7Z"/></svg>','<svg viewBox="0 0 64 64"><path d="M7 24a39 39 0 0 1 50 0M15 33a27 27 0 0 1 34 0M23 42a15 15 0 0 1 18 0"/><circle cx="32" cy="52" r="3"/></svg>','<svg viewBox="0 0 64 64"><rect x="8" y="11" width="48" height="34" rx="5"/><path d="M23 55h18M32 45v10M18 20h28"/></svg>'];
-    const names=['Welcome','Region & keyboard','Network','Device preferences'];
-    const steps=[
-      {title:'Welcome to RohanOS',desc:'This is your new desktop. We’ll take a moment to set up your region, check your connection and personalise your workspace.',fields:''},
-      {title:'Set your region',desc:'Choose the country and keyboard layout you want RohanOS to use.',fields:'<div class="boot-fields"><label>Country or region<select id="bootRegion"><option value="GB">United Kingdom</option><option value="US">United States</option><option value="IE">Ireland</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="IN">India</option></select></label><label>Keyboard layout<select id="bootKeyboard"><option>United Kingdom</option><option>United States</option></select></label></div>'},
-      {title:'You’re connected',desc:'RohanOS will use the internet connection already active on your computer.',fields:'<div class="boot-network"><span class="boot-network-dot" id="bootNetworkDot"></span><div><strong id="bootNetworkTitle"></strong><p id="bootNetworkDesc"></p></div></div>'},
-      {title:'Make this device yours',desc:'Choose a name for your desktop and select the blue glass appearance.',fields:'<div class="boot-fields"><label>Device name<input id="bootName" maxlength="24" value="RohanOS-PC" autocomplete="off"></label><label>Appearance<select id="bootAppearance"><option value="dark">Blue glass (recommended)</option><option value="light">Light blue glass</option></select></label></div>'}
-    ];
-    function capture(){let el=document.getElementById('bootRegion');if(el)data.region=el.value;el=document.getElementById('bootKeyboard');if(el)data.keyboard=el.value;el=document.getElementById('bootName');if(el)data.name=el.value.trim()||'RohanOS-PC';el=document.getElementById('bootAppearance');if(el)data.appearance=el.value;}
-    function render(){const s=steps[step];counter.textContent='STEP '+(step+1)+' OF 4';body.innerHTML='<div class="boot-art">'+icons[step]+'</div><div class="boot-kicker">ROHANOS DEVICE SETUP</div><h1>'+s.title+'</h1><p class="boot-description">'+s.desc+'</p>'+s.fields;back.disabled=step===0;next.textContent=step===3?'Finish setup':'Continue';progress.innerHTML=names.map((n,i)=>'<div class="boot-progress-item '+(i===step?'active ':i<step?'done':'')+'"><span class="num">'+(i<step?'✓':i+1)+'</span><span>'+n+'</span></div>').join('');if(step===1){document.getElementById('bootRegion').value=data.region;document.getElementById('bootKeyboard').value=data.keyboard;}if(step===2){const online=navigator.onLine;document.getElementById('bootNetworkTitle').textContent=online?'Internet connection detected':'You appear to be offline';document.getElementById('bootNetworkDesc').textContent=online?'Your existing connection is available. A browser cannot scan nearby Wi-Fi networks or access passwords.':'You can continue setup and connect using your computer’s normal network settings.';document.getElementById('bootNetworkDot').style.background=online?'#66e2b1':'#ffad83';}if(step===3){document.getElementById('bootName').value=data.name;document.getElementById('bootAppearance').value=data.appearance;}}
-    function finish(){capture();try{localStorage.setItem('rohanos-device-settings',JSON.stringify(data));localStorage.setItem(KEY,'yes');localStorage.setItem('rohanos-setup-complete-v5','yes');}catch(e){}document.body.classList.toggle('light-mode',data.appearance==='light');overlay.remove();}
-    next.addEventListener('click',()=>{capture();if(step<3){step++;render();}else finish();});back.addEventListener('click',()=>{capture();if(step>0){step--;render();}});
-    try{if(localStorage.getItem(KEY)==='yes')overlay.remove();else render();}catch(e){render();}
-    window.addEventListener('online',()=>{if(step===2)render();});window.addEventListener('offline',()=>{if(step===2)render();});
-  })();
-  </script>
-  <script type="module" src="src/main.js"></script>
+  </div>
+
+  <div id="powerOffScreen" class="power-off" hidden>
+    <button id="powerOnButton" class="power-on" aria-label="Power on"><span data-icon="power"></span></button>
+    <div class="power-off-text">RohanOS has shut down</div>
+    <div class="power-off-sub">Press the power button to start again</div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

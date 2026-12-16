@@ -1,5 +1,545 @@
-export const settingsApp={id:'settings',name:'Settings',symbol:'⚙',iconClass:'icon-settings',render(root){
- root.innerHTML='<div class="settings-layout"><aside class="settings-nav"><div class="settings-profile"><span class="settings-avatar">R</span><span><b>Rohan</b><small>Local account</small></span></div><button class="selected">System</button><button>Personalisation</button><button>Apps</button><button>About</button></aside><section class="settings-content"><div class="settings-eyebrow">ROHANOS SETTINGS</div><h2>System</h2><p>Manage your desktop experience.</p><div class="panel-card"><div class="settings-row"><div><b>Appearance</b><div class="muted">Choose the look of your desktop</div></div><button class="action-button" id="appearance">Switch theme</button></div><div class="settings-row"><div><b>Blue glass wallpaper</b><div class="muted">Windows-inspired blue desktop background</div></div><span class="settings-status">Active</span></div><div class="settings-row"><div><b>Device storage</b><div class="muted">Your notes and preferences are saved in this browser</div></div><span class="settings-status">Local</span></div><div class="settings-row"><div><b>About RohanOS</b><div class="muted">Browser desktop environment</div></div><span class="settings-status">Version 1.0</span></div></div></section></div>';
- root.querySelector('#appearance').onclick=()=>{document.body.classList.toggle('light-mode');localStorage.setItem('rohanos-theme',document.body.classList.contains('light-mode')?'light':'dark')};
- root.querySelectorAll('.settings-nav button').forEach(button=>button.onclick=()=>{root.querySelectorAll('.settings-nav button').forEach(b=>b.classList.remove('selected'));button.classList.add('selected');if(button.textContent==='Personalisation')root.querySelector('h2').textContent='Personalisation';else if(button.textContent==='Apps')root.querySelector('h2').textContent='Apps';else if(button.textContent==='About')root.querySelector('h2').textContent='About';else root.querySelector('h2').textContent='System'});
-}};
+import { getSettings, updateSettings, subscribeSettings, WALLPAPERS, ACCENTS, formatBytes, storageUsage, resetAll } from '../../src/system/store.js';
+import { glyph } from '../../src/system/icons.js';
+import { toast, confirmDialog, escapeHtml, clearNotifications } from '../../src/system/ui.js';
+import { VFS } from '../../src/system/fs.js';
+
+const SECTIONS = [
+  { id: 'system', label: 'System', icon: 'monitor' },
+  { id: 'personalisation', label: 'Personalisation', icon: 'palette' },
+  { id: 'apps', label: 'Apps', icon: 'apps' },
+  { id: 'accounts', label: 'Accounts', icon: 'user' },
+  { id: 'time', label: 'Time & language', icon: 'clock' },
+  { id: 'accessibility', label: 'Accessibility', icon: 'accessibility' },
+  { id: 'privacy', label: 'Privacy & security', icon: 'shield' },
+  { id: 'update', label: 'Windows Update', icon: 'update' },
+  { id: 'about', label: 'About', icon: 'info' }
+];
+
+const INSTALLED_APPS = [
+  ['files', 'File Explorer', '24.6 MB'],
+  ['browser', 'Rohan Browser', '18.2 MB'],
+  ['notepad', 'Notepad', '3.1 MB'],
+  ['photos', 'Photos', '41.8 MB'],
+  ['calculator', 'Calculator', '2.4 MB'],
+  ['paint', 'Paint', '12.9 MB'],
+  ['terminal', 'Terminal', '7.6 MB'],
+  ['notes', 'Sticky Notes', '5.2 MB'],
+  ['settings', 'Settings', '1.8 MB']
+];
+
+function getPath(object, path) {
+  return path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), object);
+}
+
+function patchFor(path, value) {
+  const parts = path.split('.');
+  if (parts.length === 1) return { [path]: value };
+  return { [parts[0]]: { ...getSettings()[parts[0]], [parts[1]]: value } };
+}
+
+function row(title, desc, control) {
+  return `<div class="setting-row"><div class="setting-copy"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div><div class="setting-control">${control}</div></div>`;
+}
+
+function toggle(key, title, desc) {
+  const checked = getPath(getSettings(), key);
+  return row(title, desc, `<span class="switch"><input type="checkbox" data-toggle="${key}" ${checked ? 'checked' : ''}><i></i></span>`);
+}
+
+function selectRow(key, title, desc, options) {
+  const value = getPath(getSettings(), key);
+  return row(title, desc, `<select class="select" data-select="${key}">${options.map(([val, label]) => `<option value="${val}"${String(val) === String(value) ? ' selected' : ''}>${label}</option>`).join('')}</select>`);
+}
+
+function pageHead(title, lead) {
+  return `<div class="settings-page-head"><h1>${title}</h1><p>${lead}</p></div>`;
+}
+
+function card(title, icon, body) {
+  return `<div class="settings-card"><div class="card-title">${glyph(icon)}<span>${title}</span></div>${body}</div>`;
+}
+
+export const settingsApp = {
+  id: 'settings',
+  name: 'Settings',
+  icon: 'settings',
+  width: 1060,
+  height: 690,
+  render(root, api) {
+    let section = SECTIONS.some(item => item.id === api.options.section) ? api.options.section : 'system';
+    let internal = false;
+
+    root.innerHTML = `
+      <div class="settings">
+        <aside class="settings-nav">
+          <div class="settings-profile">
+            <span class="avatar" id="settingsAvatar">R</span>
+            <span class="settings-profile-copy"><b id="settingsProfileName">Rohan</b><small id="settingsProfileDevice">ROHAN-PC</small></span>
+          </div>
+          <div class="settings-nav-list" id="settingsNav"></div>
+          <div class="settings-nav-foot">RohanOS 1.0 · Build 22631</div>
+        </aside>
+        <section class="settings-content" id="settingsContent"></section>
+      </div>`;
+
+    const nav = root.querySelector('#settingsNav');
+    const content = root.querySelector('#settingsContent');
+
+    function renderChrome() {
+      const s = getSettings();
+      root.querySelector('#settingsAvatar').textContent = (s.userName || 'R').charAt(0).toUpperCase();
+      root.querySelector('#settingsAvatar').style.background = s.avatarColor;
+      root.querySelector('#settingsProfileName').textContent = s.userName;
+      root.querySelector('#settingsProfileDevice').textContent = s.deviceName;
+      nav.innerHTML = SECTIONS.map(item => `<button class="settings-nav-item${item.id === section ? ' active' : ''}" data-section="${item.id}">${glyph(item.icon)}<span>${item.label}</span></button>`).join('');
+      nav.querySelectorAll('[data-section]').forEach(button => {
+        button.onclick = () => {
+          section = button.dataset.section;
+          renderChrome();
+          renderSection();
+        };
+      });
+    }
+
+    function update(patch) {
+      internal = true;
+      updateSettings(patch);
+      internal = false;
+      renderChrome();
+    }
+
+    function sectionSystem() {
+      const s = getSettings();
+      const used = storageUsage();
+      const percent = Math.min(100, Math.round((used / (5 * 1024 * 1024)) * 100));
+      return `
+        ${pageHead('System', 'Display, sound, storage and device details for this PC.')}
+        ${card('Device', 'monitor', `
+          ${row('Device name', 'This name appears across RohanOS.', `<div class="inline-field"><input class="text-input" id="deviceNameInput" value="${escapeHtml(s.deviceName)}" maxlength="24"><button class="btn small" id="deviceNameSave">Rename</button></div>`)}
+          ${toggle('showDesktopIcons', 'Show desktop icons', 'Display shortcuts for files and This PC on the desktop.')}
+        `)}
+        ${card('Display', 'display', `
+          ${row('Brightness', 'Adjust the brightness of the whole desktop.', `<div class="range-wrap"><input type="range" id="brightnessRange" min="30" max="100" value="${s.brightness}"><span class="range-value" id="brightnessValue">${s.brightness}%</span></div>`)}
+          ${toggle('nightLight', 'Night light', 'Warm the colours to help your eyes at night.')}
+          ${selectRow('textScale', 'Text size', 'Scale the text and controls inside app windows.', [['85', 'Smaller'], ['100', 'Recommended'], ['110', 'Larger'], ['125', 'Largest']])}
+        `)}
+        ${card('Sound', 'volume', `
+          ${row('Volume', 'Master volume for system sounds.', `<div class="range-wrap"><input type="range" id="volumeRange" min="0" max="100" value="${s.volume}"><span class="range-value" id="volumeValue">${s.volume}%</span></div>`)}
+          ${toggle('sounds', 'System sounds', 'Play a soft sound for notifications.')}
+        `)}
+        ${card('Storage', 'cloud', `
+          <div class="storage-row"><div class="storage-bar"><i style="width:${Math.max(percent, 2)}%"></i></div><span>${formatBytes(used)} of 5 MB used</span></div>
+          ${row('Temporary files', 'Notifications and recent file history.', '<button class="btn small" id="clearTemp">Clear</button>')}
+          <p class="card-note">Documents, pictures and settings are stored in this browser's local storage.</p>
+        `)}
+        ${card('Power', 'power', `
+          <div class="button-row"><button class="btn" data-power="lock">${glyph('lock')}Lock</button><button class="btn" data-power="restart">${glyph('restart')}Restart</button><button class="btn danger" data-power="shutdown">${glyph('power')}Shut down</button></div>
+        `)}`;
+    }
+
+    function sectionPersonalisation() {
+      const s = getSettings();
+      return `
+        ${pageHead('Personalisation', 'Make the desktop, taskbar and apps look the way you want.')}
+        ${card('Theme', 'palette', `
+          <div class="theme-grid">
+            <button class="theme-card dark${s.theme === 'dark' ? ' selected' : ''}" data-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Dark blue glass</b><small>Recommended</small></button>
+            <button class="theme-card light${s.theme === 'light' ? ' selected' : ''}" data-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Light blue glass</b><small>Bright and airy</small></button>
+          </div>
+        `)}
+        ${card('Accent colour', 'brush', `
+          <div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${s.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-accent="${accent.hex}" title="${accent.name}" aria-label="${accent.name}"></button>`).join('')}</div>
+          <p class="card-note">Accent colour is used for selections, switches, the taskbar and highlights.</p>
+        `)}
+        ${card('Wallpaper', 'photos', `
+          <div class="wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${s.wallpaper === wp.id ? ' selected' : ''}" data-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b><small>${wp.hint}</small></button>`).join('')}</div>
+        `)}
+        ${card('Effects', 'apps', `
+          ${toggle('transparency', 'Transparency effects', 'Frosted glass behind windows, the taskbar and menus.')}
+          ${toggle('animations', 'Animation effects', 'Slide and fade transitions across the shell.')}
+          ${toggle('showDesktopIcons', 'Show desktop icons', 'Hide every shortcut without deleting files.')}
+        `)}
+        ${card('Taskbar', 'taskview', `
+          ${row('Taskbar alignment', 'Choose where the taskbar icons sit.', `<div class="segmented"><button class="seg-btn${s.taskbar === 'center' ? ' active' : ''}" data-align="center">Centre</button><button class="seg-btn${s.taskbar === 'left' ? ' active' : ''}" data-align="left">Left</button></div>`)}
+          ${toggle('clock24', '24-hour clock', 'Show the taskbar clock using 24-hour time.')}
+          ${toggle('showSeconds', 'Show seconds', 'Include seconds in the taskbar clock.')}
+        `)}`;
+    }
+
+    function sectionApps() {
+      const s = getSettings();
+      return `
+        ${pageHead('Apps', 'Default apps, startup apps and everything installed on this PC.')}
+        ${card('Default apps', 'apps', `
+          ${row('Text documents', 'App used when you open .txt and .md files.', `<select class="select" data-default-app="text"><option value="notepad"${s.defaultApps.text === 'notepad' ? ' selected' : ''}>Notepad</option><option value="terminal"${s.defaultApps.text === 'terminal' ? ' selected' : ''}>Terminal</option></select>`)}
+          ${row('Images', 'App used when you open pictures.', `<select class="select" data-default-app="image"><option value="photos"${s.defaultApps.image === 'photos' ? ' selected' : ''}>Photos</option></select>`)}
+        `)}
+        ${card('Startup apps', 'restart', `
+          ${INSTALLED_APPS.map(([id, name]) => row(name, id === 'settings' ? 'Opens when you sign in' : 'Start this app when you sign in', `<span class="switch"><input type="checkbox" data-startup="${id}" ${s.startupApps.includes(id) ? 'checked' : ''}><i></i></span>`)).join('')}
+          <p class="card-note">Startup apps open a moment after you sign in.</p>
+        `)}
+        ${card('Installed apps', 'apps', `
+          <div class="app-list">${INSTALLED_APPS.map(([id, name, size]) => `<div class="app-list-row"><span class="app-list-icon tile-${id}">${glyph(id === 'files' ? 'folder' : id === 'settings' ? 'gear' : id === 'browser' ? 'globe' : id === 'notes' ? 'notes' : id === 'terminal' ? 'terminal' : id === 'paint' ? 'paint' : id === 'photos' ? 'photos' : id === 'calculator' ? 'calculator' : 'notepad')}</span><span class="app-list-copy"><b>${name}</b><small>Version 1.0 · ${size}</small></span><button class="btn small" data-open-app="${id}">Open</button></div>`).join('')}</div>
+        `)}`;
+    }
+
+    function sectionAccounts() {
+      const s = getSettings();
+      return `
+        ${pageHead('Accounts', 'Your profile, sign-in options and account security.')}
+        ${card('Your info', 'user', `
+          <div class="profile-row"><span class="avatar xl" id="accountAvatar" style="background:${s.avatarColor}">${(s.userName || 'R').charAt(0).toUpperCase()}</span><div><b class="profile-name">${escapeHtml(s.userName)}</b><small>Local account · Administrator</small></div></div>
+          ${row('Display name', 'Shown on the lock screen, Start and Settings.', `<div class="inline-field"><input class="text-input" id="displayNameInput" value="${escapeHtml(s.userName)}" maxlength="24"><button class="btn small" id="displayNameSave">Save</button></div>`)}
+          ${row('Avatar colour', 'Choose the colour of your account picture.', `<div class="accent-grid small">${ACCENTS.map(accent => `<button class="accent-swatch${s.avatarColor.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-avatar="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div>`)}
+        `)}
+        ${card('Sign-in options', 'lock', `
+          ${row('PIN', 'Four digits, used on the lock screen.', `<div class="inline-field"><input class="text-input pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" value="${escapeHtml(s.pin)}"><button class="btn small" id="pinSave">Update</button></div>`)}
+          <p class="card-note">This is a demo desktop: the PIN is stored in this browser only.</p>
+        `)}
+        ${card('Account actions', 'power', `
+          <div class="button-row"><button class="btn" data-power="lock">${glyph('lock')}Lock</button><button class="btn" data-power="signout">${glyph('user')}Sign out</button></div>
+        `)}`;
+    }
+
+    function sectionTime() {
+      const s = getSettings();
+      const now = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
+      return `
+        ${pageHead('Time & language', 'Clock, region, keyboard and language preferences.')}
+        ${card('Date & time', 'clock', `
+          <div class="time-display"><b>${now}</b><small>${s.clock24 ? '24-hour clock' : '12-hour clock'}</small></div>
+          ${toggle('clock24', 'Use 24-hour clock', 'Show 14:30 instead of 2:30 PM.')}
+          ${toggle('showSeconds', 'Show seconds in the taskbar', 'Adds seconds to the clock.')}
+          ${row('Time zone', 'Detected from this computer.', `<span class="muted-value">${Intl.DateTimeFormat().resolvedOptions().timeZone}</span>`)}
+          ${row('Sync now', 'Keep the clock accurate.', '<button class="btn small" id="syncTime">Sync</button>')}
+        `)}
+        ${card('Region', 'globe', `
+          ${selectRow('region', 'Country or region', 'Affects dates, numbers and content.', [['GB', 'United Kingdom'], ['US', 'United States'], ['IE', 'Ireland'], ['CA', 'Canada'], ['AU', 'Australia'], ['IN', 'India'], ['DE', 'Germany'], ['FR', 'France']])}
+          ${selectRow('keyboard', 'Keyboard layout', 'Used for typing in apps.', [['United Kingdom', 'United Kingdom'], ['United States', 'United States'], ['German', 'German'], ['French', 'French']])}
+        `)}`;
+    }
+
+    function sectionAccessibility() {
+      const s = getSettings();
+      return `
+        ${pageHead('Accessibility', 'Make RohanOS easier to see and use.')}
+        ${card('Vision', 'accessibility', `
+          ${row('Text size', 'Scale text and controls inside apps.', `<div class="range-wrap"><input type="range" id="textScaleRange" min="85" max="125" step="5" value="${s.textScale}"><span class="range-value" id="textScaleValue">${s.textScale}%</span></div>`)}
+          ${toggle('highContrast', 'High contrast', 'Stronger borders and solid surfaces for clarity.')}
+          ${toggle('cursorLarge', 'Large cursor', 'Use a bigger pointer across the desktop.')}
+        `)}
+        ${card('Motion', 'apps', `
+          ${toggle('reduceMotion', 'Reduce motion', 'Turn off window and panel animations.')}
+          ${toggle('animations', 'Animation effects', 'Slide and fade transitions across the shell.')}
+        `)}
+        ${card('Keyboard', 'keyboard', `
+          <p class="card-note">Shortcuts: <kbd>Ctrl</kbd> + <kbd>K</kbd> search · <kbd>Ctrl</kbd> + <kbd>S</kbd> save in Notepad · <kbd>Esc</kbd> close menus · <kbd>Win</kbd> not available in a browser.</p>
+        `)}`;
+    }
+
+    function sectionPrivacy() {
+      return `
+        ${pageHead('Privacy & security', 'Control what this desktop remembers and shares.')}
+        ${card('Permissions', 'shield', `
+          ${toggle('privacy.location', 'Location', 'Allow apps to use an approximate location.')}
+          ${toggle('privacy.diagnostics', 'Diagnostic data', 'Send optional usage data to improve RohanOS.')}
+          ${toggle('privacy.ads', 'Tailored experiences', 'Use your activity for personalised tips.')}
+          ${toggle('privacy.findMyDevice', 'Find my device', 'Remember this device for recovery.')}
+        `)}
+        ${card('Activity history', 'clock', `
+          ${row('Recent files', 'Clear the list shown in Start and File Explorer.', '<button class="btn small" id="clearRecent">Clear</button>')}
+          ${row('Notifications', 'Remove every notification from the notification centre.', '<button class="btn small" id="clearNotifsSettings">Clear</button>')}
+          <p class="card-note">Your files and settings are not affected by clearing activity history.</p>
+        `)}
+        ${card('Security', 'lock', `
+          <p class="card-note">RohanOS runs entirely in your browser. There is no server account, so nothing leaves this device.</p>
+        `)}`;
+    }
+
+    function sectionUpdate() {
+      const s = getSettings();
+      const last = s.updateChecked ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s.updateChecked)) : 'Never';
+      return `
+        ${pageHead('Windows Update', 'Keep RohanOS secure and up to date.')}
+        ${card('Update status', 'update', `
+          <div class="update-hero"><span class="update-check">${glyph('check')}</span><div><b>You're up to date</b><small>Last checked: ${last}</small></div></div>
+          <div class="update-progress" id="updateProgress" hidden><i></i></div>
+          <div class="button-row"><button class="btn primary" id="checkUpdates">${glyph('refresh')}Check for updates</button><select class="select" id="pauseUpdates"><option>Pause for 1 week</option><option>Pause for 2 weeks</option><option>Pause for 4 weeks</option></select></div>
+        `)}
+        ${card('Update history', 'clock', `
+          <div class="update-row"><b>2026-12 Cumulative Update</b><span>Installed 12 December 2026</span></div>
+          <div class="update-row"><b>Security intelligence update</b><span>Installed 9 December 2026</span></div>
+          <div class="update-row"><b>Blue glass feature pack</b><span>Installed 1 December 2026</span></div>
+        `)}
+        ${card('Windows Insider Programme', 'info', `
+          ${row('Get the latest builds', 'Preview new desktop features before anyone else.', '<button class="btn small" id="insiderBtn">Join</button>')}
+        `)}`;
+    }
+
+    function sectionAbout() {
+      const s = getSettings();
+      const used = storageUsage();
+      const specs = [
+        ['Device name', s.deviceName],
+        ['Edition', 'RohanOS 11 Blue Glass'],
+        ['Version', '1.0'],
+        ['Build', '22631.4890'],
+        ['Processor', `${navigator.hardwareConcurrency || 8} logical processors`],
+        ['Installed RAM', `${navigator.deviceMemory || 8} GB`],
+        ['Display', `${window.screen.width} × ${window.screen.height}`],
+        ['Browser', navigator.userAgent.includes('Edg') ? 'Microsoft Edge' : navigator.userAgent.includes('Chrome') ? 'Google Chrome' : navigator.userAgent.includes('Firefox') ? 'Mozilla Firefox' : 'Web browser'],
+        ['Storage used', formatBytes(used)]
+      ];
+      return `
+        ${pageHead('About', 'Device specifications and RohanOS information.')}
+        ${card('Device specifications', 'monitor', `
+          <div class="spec-list">${specs.map(([label, value]) => `<div class="spec-row"><span>${label}</span><b>${value}</b></div>`).join('')}</div>
+        `)}
+        ${card('RohanOS', 'info', `
+          <div class="about-hero"><span class="windows-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS 11</b><small>Blue glass edition · Built for the web</small></div></div>
+          <div class="button-row"><button class="btn" id="copySpecs">${glyph('copy')}Copy device info</button></div>
+        `)}
+        ${card('Reset this PC', 'restart', `
+          <p class="card-note">Removes your files, apps and settings from this browser and starts setup again.</p>
+          <div class="button-row"><button class="btn danger" id="resetPc">${glyph('restart')}Reset this PC</button></div>
+        `)}`;
+    }
+
+    const renderers = {
+      system: sectionSystem,
+      personalisation: sectionPersonalisation,
+      apps: sectionApps,
+      accounts: sectionAccounts,
+      time: sectionTime,
+      accessibility: sectionAccessibility,
+      privacy: sectionPrivacy,
+      update: sectionUpdate,
+      about: sectionAbout
+    };
+
+    function renderSection() {
+      content.innerHTML = renderers[section]();
+      bindSection();
+      content.scrollTop = 0;
+    }
+
+    function bindToggles() {
+      content.querySelectorAll('[data-toggle]').forEach(input => {
+        input.onchange = () => {
+          const path = input.dataset.toggle;
+          update(patchFor(path, input.checked));
+          const label = input.closest('.setting-row')?.querySelector('b')?.textContent || 'Setting';
+          toast(`${label}: ${input.checked ? 'on' : 'off'}`);
+          if (path === 'nightLight' || path === 'showDesktopIcons' || path === 'clock24' || path === 'showSeconds') renderSection();
+        };
+      });
+    }
+
+    function bindSelects() {
+      content.querySelectorAll('[data-select]').forEach(select => {
+        select.onchange = () => {
+          const path = select.dataset.select;
+          const numeric = ['textScale'].includes(path);
+          update(patchFor(path, numeric ? Number(select.value) : select.value));
+          toast('Setting updated');
+          if (path === 'textScale') renderSection();
+        };
+      });
+    }
+
+    function bindSection() {
+      bindToggles();
+      bindSelects();
+
+      if (section === 'system') {
+        const nameInput = content.querySelector('#deviceNameInput');
+        content.querySelector('#deviceNameSave').onclick = () => {
+          const name = nameInput.value.trim().toUpperCase() || 'ROHAN-PC';
+          update({ deviceName: name });
+          toast('Device renamed to ' + name);
+        };
+        const brightness = content.querySelector('#brightnessRange');
+        brightness.oninput = () => {
+          content.querySelector('#brightnessValue').textContent = brightness.value + '%';
+          update({ brightness: Number(brightness.value) });
+        };
+        const volume = content.querySelector('#volumeRange');
+        volume.oninput = () => {
+          content.querySelector('#volumeValue').textContent = volume.value + '%';
+          update({ volume: Number(volume.value) });
+        };
+        content.querySelector('#clearTemp').onclick = () => {
+          clearNotifications();
+          VFS.clearRecent();
+          toast('Temporary files cleared');
+          renderSection();
+        };
+      }
+
+      if (section === 'personalisation') {
+        content.querySelectorAll('[data-theme]').forEach(button => {
+          button.onclick = () => {
+            update({ theme: button.dataset.theme });
+            toast(button.dataset.theme === 'light' ? 'Light blue glass enabled' : 'Dark blue glass enabled');
+            renderSection();
+          };
+        });
+        content.querySelectorAll('[data-accent]').forEach(button => {
+          button.onclick = () => {
+            update({ accent: button.dataset.accent });
+            renderSection();
+          };
+        });
+        content.querySelectorAll('[data-wallpaper]').forEach(button => {
+          button.onclick = () => {
+            update({ wallpaper: button.dataset.wallpaper });
+            renderSection();
+          };
+        });
+        content.querySelectorAll('[data-align]').forEach(button => {
+          button.onclick = () => {
+            update({ taskbar: button.dataset.align });
+            renderSection();
+          };
+        });
+      }
+
+      if (section === 'apps') {
+        content.querySelectorAll('[data-default-app]').forEach(select => {
+          select.onchange = () => {
+            update({ defaultApps: { ...getSettings().defaultApps, [select.dataset.defaultApp]: select.value } });
+            toast('Default app updated');
+          };
+        });
+        content.querySelectorAll('[data-startup]').forEach(input => {
+          input.onchange = () => {
+            const id = input.dataset.startup;
+            const list = new Set(getSettings().startupApps);
+            if (input.checked) list.add(id);
+            else list.delete(id);
+            update({ startupApps: [...list] });
+          };
+        });
+        content.querySelectorAll('[data-open-app]').forEach(button => {
+          button.onclick = () => api.openApp(button.dataset.openApp);
+        });
+      }
+
+      if (section === 'accounts') {
+        const nameInput = content.querySelector('#displayNameInput');
+        content.querySelector('#displayNameSave').onclick = () => {
+          const name = nameInput.value.trim() || 'Rohan';
+          update({ userName: name });
+          toast('Display name updated');
+          renderSection();
+        };
+        content.querySelectorAll('[data-avatar]').forEach(button => {
+          button.onclick = () => {
+            update({ avatarColor: button.dataset.avatar });
+            renderSection();
+          };
+        });
+        const pinInput = content.querySelector('#pinInput');
+        content.querySelector('#pinSave').onclick = () => {
+          const pin = pinInput.value.trim();
+          if (!/^\d{4}$/.test(pin)) {
+            toast('PIN must be exactly four digits');
+            return;
+          }
+          update({ pin });
+          toast('PIN updated');
+        };
+      }
+
+      if (section === 'time') {
+        content.querySelector('#syncTime').onclick = () => toast('Clock synced with this device');
+      }
+
+      if (section === 'accessibility') {
+        const scale = content.querySelector('#textScaleRange');
+        scale.oninput = () => {
+          content.querySelector('#textScaleValue').textContent = scale.value + '%';
+          update({ textScale: Number(scale.value) });
+        };
+      }
+
+      if (section === 'privacy') {
+        content.querySelector('#clearRecent').onclick = () => {
+          VFS.clearRecent();
+          toast('Recent files cleared');
+        };
+        content.querySelector('#clearNotifsSettings').onclick = () => {
+          clearNotifications();
+          toast('Notifications cleared');
+        };
+      }
+
+      if (section === 'update') {
+        const button = content.querySelector('#checkUpdates');
+        const progress = content.querySelector('#updateProgress');
+        button.onclick = () => {
+          button.disabled = true;
+          progress.hidden = false;
+          progress.querySelector('i').style.width = '0%';
+          let value = 0;
+          const timer = setInterval(() => {
+            value += 8 + Math.random() * 12;
+            progress.querySelector('i').style.width = Math.min(100, value) + '%';
+            if (value >= 100) {
+              clearInterval(timer);
+              update({ updateChecked: Date.now() });
+              toast('RohanOS is up to date');
+              button.disabled = false;
+              renderSection();
+            }
+          }, 220);
+        };
+        content.querySelector('#pauseUpdates').onchange = () => toast('Updates paused');
+        content.querySelector('#insiderBtn').onclick = () => toast('You are on the list for Insider builds');
+      }
+
+      if (section === 'about') {
+        content.querySelector('#copySpecs').onclick = () => {
+          const s = getSettings();
+          const text = `RohanOS 11 Blue Glass\nDevice: ${s.deviceName}\nVersion 1.0 (Build 22631.4890)\nProcessor: ${navigator.hardwareConcurrency || 8} logical processors\nRAM: ${navigator.deviceMemory || 8} GB`;
+          navigator.clipboard?.writeText(text).then(() => toast('Device info copied')).catch(() => toast('Could not copy device info'));
+        };
+        content.querySelector('#resetPc').onclick = async () => {
+          const ok = await confirmDialog({ title: 'Reset this PC?', message: 'All files, apps and settings stored in this browser will be erased and setup will start again.', confirmText: 'Reset', danger: true });
+          if (!ok) return;
+          resetAll();
+          try { sessionStorage.removeItem('rohanos.unlocked'); } catch { /* ignore */ }
+          location.reload();
+        };
+      }
+
+      content.querySelectorAll('[data-power]').forEach(button => {
+        button.onclick = () => {
+          const action = button.dataset.power;
+          if (action === 'lock') window.RohanOS?.lock();
+          if (action === 'signout') window.RohanOS?.signOut();
+          if (action === 'restart') window.RohanOS?.restart();
+          if (action === 'shutdown') window.RohanOS?.shutdown();
+        };
+      });
+    }
+
+    renderChrome();
+    renderSection();
+
+    const off = subscribeSettings(() => {
+      if (internal) return;
+      if (content.contains(document.activeElement)) return;
+      renderChrome();
+      renderSection();
+    });
+    api.onClose(off);
+    api.onReopen = options => {
+      if (options && SECTIONS.some(item => item.id === options.section)) {
+        section = options.section;
+        renderChrome();
+        renderSection();
+      }
+    };
+  }
+};
