@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/windows.css">
+  <link rel="stylesheet" href="styles/setup.css">
 </head>
 <body>
   <main id="desktop" class="desktop">
@@ -42,6 +43,13 @@
     </nav></footer>
     <div id="toast" class="toast" role="status"></div>
   </main>
+  <section id="setupOverlay" class="setup-overlay hidden" aria-label="RohanOS first-time setup">
+    <div class="setup-card">
+      <div class="setup-brand"><span class="setup-logo">R</span><span>RohanOS</span><span class="setup-step" id="setupStep">1 of 3</span></div>
+      <div class="setup-content" id="setupContent"></div>
+      <div class="setup-footer"><button class="setup-back hidden" id="setupBack">Back</button><button class="setup-next" id="setupNext">Get started</button></div>
+    </div>
+  </section>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
