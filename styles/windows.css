@@ -7,3 +7,7 @@
 .file-sidebar button:hover,.file-entry:hover,.calc-grid button:hover{background:rgba(255,255,255,.17)}
 .note-editor,.calc-display,.browser-bar input{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px)}
 .action-button{background:linear-gradient(135deg,rgba(255,190,125,.96),rgba(239,112,58,.96));box-shadow:0 7px 22px rgba(239,112,58,.23)}
+
+.os-window{background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.085));}
+.window-body{background:rgba(20,18,30,.13)}
+.file-entry span{font-size:0}.file-entry span:before{content:' ';display:block;width:38px;height:30px;border-radius:6px 9px 7px 7px;background:linear-gradient(145deg,#ffd08c,#e78c48);box-shadow:inset 0 1px #fff8}
