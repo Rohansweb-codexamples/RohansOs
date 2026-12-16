@@ -15,11 +15,7 @@
 <body>
   <main id="desktop" class="desktop">
     <div class="wallpaper-glow glow-one"></div><div class="wallpaper-glow glow-two"></div>
-    <header class="topbar">
-      <button class="brand" id="brandMenu" aria-label="Open launcher"><span class="brand-mark">R</span><span>RohanOS</span></button>
-      <div class="topbar-center" id="activeAppLabel">Desktop</div>
-      <div class="topbar-right"><span id="weatherLabel">Your workspace</span><span id="clock">--:--</span><button class="icon-button" id="quickSettings" aria-label="Quick settings">☷</button></div>
-    </header>
+    <div id="activeAppLabel" class="sr-only">Desktop</div>
     <section class="desktop-icons" aria-label="Desktop shortcuts">
       <button class="desktop-icon" data-open="files"><span class="app-icon icon-files" data-icon="files"></span><span>Files</span></button>
       <button class="desktop-icon" data-open="browser"><span class="app-icon icon-browser" data-icon="browser"></span><span>Browser</span></button>
@@ -27,20 +23,32 @@
       <button class="desktop-icon" data-open="settings"><span class="app-icon icon-settings" data-icon="settings"></span><span>Settings</span></button>
     </section>
     <section id="windowLayer" class="window-layer" aria-live="polite"></section>
-    <section id="launcher" class="launcher hidden">
-      <div class="launcher-heading"><div><small>WELCOME BACK</small><h1>RohanOS</h1></div><input id="appSearch" type="search" placeholder="Search apps…" aria-label="Search apps"></div>
+    <section id="launcher" class="start-menu hidden" aria-label="Start menu">
+      <div class="start-search"><span>⌕</span><input id="appSearch" type="search" placeholder="Search for apps, settings and documents…" aria-label="Search apps"></div>
+      <div class="start-section-head"><strong>Pinned</strong><button type="button" id="allAppsLabel">All apps <span>›</span></button></div>
       <div id="appGrid" class="app-grid"></div>
+      <div class="start-recommended"><div class="start-section-head"><strong>Recommended</strong><span>More ›</span></div><div class="recommended-item"><span class="recommended-icon">▤</span><span><b>Welcome to RohanOS</b><small>Get started with your desktop</small></span></div></div>
+      <div class="start-userbar"><span class="user-avatar">R</span><b>Rohan</b><button type="button" id="startPower" aria-label="Power options">⏻</button></div>
     </section>
-    <section id="quickPanel" class="quick-panel hidden"><h2>Quick settings</h2><p>Make your workspace feel right.</p><button id="toggleTheme">Toggle light / dark mode</button><button id="changeWallpaper">Change wallpaper</button><button id="showAbout">About RohanOS</button></section>
-    <footer class="dock-wrap"><nav class="dock" id="dock" aria-label="App dock">
-      <button class="dock-app" data-open="launcher" aria-label="App launcher"><span class="dock-logo">R</span></button>
-      <span class="dock-divider"></span>
-      <button class="dock-app" data-open="files" title="Files"><span data-icon="files"></span></button>
-      <button class="dock-app" data-open="browser" title="Browser"><span data-icon="browser"></span></button>
-      <button class="dock-app" data-open="notes" title="Notes"><span data-icon="notes"></span></button>
-      <button class="dock-app" data-open="calculator" title="Calculator"><span data-icon="calculator"></span></button>
-      <button class="dock-app" data-open="settings" title="Settings"><span data-icon="settings"></span></button>
-    </nav></footer>
+    <section id="quickPanel" class="quick-panel hidden" aria-label="Quick settings">
+      <div class="quick-toggles"><button class="quick-toggle active" type="button"><span>◉</span>Wi-Fi</button><button class="quick-toggle active" type="button"><span>⌁</span>Bluetooth</button><button class="quick-toggle" type="button"><span>✈</span>Airplane mode</button><button class="quick-toggle" type="button"><span>◐</span>Battery saver</button></div>
+      <div class="brightness-row"><span>☼</span><input type="range" min="30" max="100" value="85" aria-label="Brightness"></div>
+      <div class="quick-bottom"><span>Connected device</span><button id="toggleTheme" type="button">Appearance</button></div>
+    </section>
+    <footer class="taskbar">
+      <div class="taskbar-left"><button class="taskbar-widget" type="button" aria-label="Widgets"><span class="widget-weather">☀</span><span><b>18°</b><small>Mostly sunny</small></span></button></div>
+      <nav class="taskbar-center" id="dock" aria-label="Taskbar apps">
+        <button class="taskbar-button start-button" data-open="launcher" aria-label="Start"><span class="windows-mark"><i></i><i></i><i></i><i></i></span></button>
+        <button class="taskbar-button search-button" id="startSearchButton" aria-label="Search"><span>⌕</span><small>Search</small></button>
+        <span class="taskbar-separator"></span>
+        <button class="taskbar-button pinned-app" data-open="browser" title="Browser"><span data-icon="browser"></span></button>
+        <button class="taskbar-button pinned-app" data-open="files" title="File Explorer"><span data-icon="files"></span></button>
+        <button class="taskbar-button pinned-app" data-open="notes" title="Notes"><span data-icon="notes"></span></button>
+        <button class="taskbar-button pinned-app" data-open="calculator" title="Calculator"><span data-icon="calculator"></span></button>
+        <button class="taskbar-button pinned-app" data-open="settings" title="Settings"><span data-icon="settings"></span></button>
+      </nav>
+      <div class="taskbar-tray"><button class="tray-status" id="quickSettings" aria-label="Quick settings"><span>⌃</span><span>◖</span><span>◉</span></button><button class="tray-clock" type="button"><span id="clock">--:--</span><small id="dateLabel">--/--/----</small></button></div>
+    </footer>
     <div id="toast" class="toast" role="status"></div>
   </main>
   <section id="setupOverlay" class="boot-screen" aria-label="RohanOS first-time setup">
