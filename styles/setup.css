@@ -15,3 +15,20 @@
 .setup-hint{grid-column:2;margin-top:12px;color:#c5bdce;font-size:11px;line-height:1.55}
 .setup-footer{padding-top:20px;border-top:1px solid rgba(255,255,255,.2);gap:12px}.setup-footer button{min-width:116px;height:43px;border-radius:11px;font-size:13px}.setup-next{min-width:160px;background:linear-gradient(135deg,#ffd09c,#ff9857);color:#29170f;box-shadow:0 8px 28px #f28a4540}.setup-back{margin-right:auto;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.23)}
 @media(max-width:620px){.setup-card{min-height:0;padding:22px 20px 18px;border-radius:22px}.setup-content{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:17px;padding:24px 0}.setup-visual{grid-row:auto;width:76px;height:76px;border-radius:23px}.setup-visual svg{width:42px;height:42px}.setup-copy{grid-column:1}.setup-copy h1{font-size:26px}.setup-fields,.setup-network,.setup-hint{grid-column:1;margin-top:0}.setup-fields{gap:10px}.setup-network{align-items:flex-start}.setup-network button{padding:7px}.setup-footer button{flex:1}.setup-step{font-size:9px}}
+
+
+/* Required layout layer: keep setup above the desktop instead of below it. */
+.setup-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;overflow:auto}
+.setup-overlay.hidden{display:none!important}
+.setup-card{position:relative;display:flex;flex-direction:column;width:min(680px,calc(100vw - 28px));color:#fff}
+.setup-brand{display:flex;align-items:center;gap:10px;font-weight:800;color:#fff}
+.setup-logo{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#ffc27c,#f07838);color:#28170f;font-size:19px;font-weight:900;box-shadow:0 7px 22px #f28a4540}
+.setup-step{margin-left:auto}
+.setup-content{flex:1;min-height:310px}
+.setup-footer{display:flex;align-items:center;justify-content:flex-end}
+.setup-footer button{border:0;font:inherit;font-weight:700;cursor:pointer}
+.setup-next{color:#29170f}
+.setup-back{color:#fff}
+.setup-back.hidden{display:none!important}
+.setup-network button{color:#fff;cursor:pointer}
+@media(max-width:620px){.setup-overlay{padding:14px}.setup-content{min-height:0}}
