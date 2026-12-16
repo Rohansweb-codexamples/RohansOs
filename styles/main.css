@@ -1,9 +1,9 @@
 @import url('./windows.css');
 :root{font-family:'DM Sans','Segoe UI',sans-serif;color:#f7faff;background:#071a35;font-synthesis:none;--line:rgba(255,255,255,.22);--muted:#c5d6eb;--accent:#63b5ff}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{overflow:hidden;background:#071a35}button,input{font:inherit}button{color:inherit;cursor:pointer}
-.desktop{height:100dvh;min-height:420px;position:relative;overflow:hidden!important;background:radial-gradient(ellipse at 68% 40%,rgba(47,151,255,.88) 0,rgba(27,112,224,.58) 24%,transparent 55%),radial-gradient(ellipse at 15% 88%,rgba(20,91,206,.72),transparent 45%),linear-gradient(135deg,#061b49 0%,#073d83 48%,#06163e 100%)!important}
-.desktop:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 68% 48%,transparent 0 24%,rgba(4,15,34,.18) 62%,rgba(2,9,22,.4) 100%)}
-.desktop:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;background:linear-gradient(125deg,transparent 20%,rgba(120,193,255,.12) 48%,transparent 72%);mix-blend-mode:screen}
+.desktop{height:100dvh;min-height:420px;position:relative;overflow:hidden!important;background:radial-gradient(ellipse at 72% 36%,#36a9ff 0%,#1688ed 25%,transparent 58%),radial-gradient(ellipse at 18% 86%,#0756bd 0%,transparent 48%),linear-gradient(135deg,#003b86 0%,#0067c9 48%,#002c70 100%)!important}
+.desktop:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 18%,rgba(155,218,255,.16) 48%,transparent 74%)}
+.desktop:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;background:radial-gradient(ellipse at 68% 46%,transparent 0 20%,rgba(0,13,55,.3) 78%)}
 .wallpaper-glow{position:absolute;border-radius:50%;filter:blur(45px);pointer-events:none}.glow-one{width:500px;height:500px;right:10%;top:14%;background:rgba(45,145,255,.18)}.glow-two{width:400px;height:400px;left:14%;bottom:4%;background:rgba(28,102,220,.16)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .desktop-icons{position:absolute;z-index:2;top:22px;left:18px;display:grid;grid-auto-flow:row;grid-template-columns:82px;gap:8px}
