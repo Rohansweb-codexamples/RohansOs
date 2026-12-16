@@ -1,0 +1,1 @@
+document.addEventListener('click',event=>{const win=event.target.closest('.os-window');if(win)win.style.zIndex=Number(win.style.zIndex||30)+1});
