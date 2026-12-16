@@ -2,6 +2,7 @@ import { APP_REGISTRY } from './system/apps.js';
 import { createWindow } from './system/window-manager.js';
 import { initClock, toast } from './system/ui.js';
 import './system/events.js';
+import { initSetup } from './system/setup.js';
 
 const layer=document.querySelector('#windowLayer');
 const launcher=document.querySelector('#launcher');
@@ -19,5 +20,5 @@ document.querySelector('#changeWallpaper').addEventListener('click',()=>{documen
 document.querySelector('#showAbout').addEventListener('click',()=>openApp('about'));
 search.addEventListener('input',()=>renderApps(search.value));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){launcher.classList.add('hidden');quick.classList.add('hidden')}})
-renderApps();initClock();
+renderApps();initClock();initSetup();
 window.RohanOS={openApp,toast};
