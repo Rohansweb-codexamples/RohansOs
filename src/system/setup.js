@@ -1,4 +1,4 @@
-const KEY='rohanos-setup-complete-v3';
+const KEY='rohanos-setup-complete-v4';
 const overlay=document.querySelector('#setupOverlay'),content=document.querySelector('#setupContent'),stepLabel=document.querySelector('#setupStep'),next=document.querySelector('#setupNext'),back=document.querySelector('#setupBack');
 let step=0;
 let settings={region:'GB',keyboard:'United Kingdom',name:'RohanOS-PC',appearance:'dark'};
