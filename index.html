@@ -43,14 +43,36 @@
     </nav></footer>
     <div id="toast" class="toast" role="status"></div>
   </main>
-  <section id="setupOverlay" class="setup-overlay hidden" aria-label="RohanOS first-time setup">
-    <div class="setup-card">
-      <div class="setup-brand"><span class="setup-logo">R</span><span>RohanOS</span><span class="setup-step" id="setupStep">1 of 3</span></div>
-      <div class="setup-content" id="setupContent"><div class="setup-visual welcome"><svg viewBox="0 0 64 64"><path d="m32 5 6.5 19.5L58 32l-19.5 7.5L32 59l-6.5-19.5L6 32l19.5-7.5z"/></svg></div><div class="setup-copy"><span class="setup-eyebrow">ROHANOS SETUP</span><h1>Welcome to RohanOS</h1><p>Preparing your desktop. Let’s get your device ready.</p></div></div>
-      <div class="setup-footer"><button class="setup-back hidden" id="setupBack">Back</button><button class="setup-next" id="setupNext">Get started</button></div>
+  <section id="setupOverlay" aria-label="RohanOS first-time setup" style="position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid!important;place-items:center!important;padding:22px!important;background:radial-gradient(ellipse at 15% 15%,rgba(255,151,75,.38),transparent 42%),radial-gradient(ellipse at 85% 85%,rgba(119,91,176,.38),transparent 42%),rgba(8,8,16,.94)!important;backdrop-filter:blur(24px);font-family:'DM Sans',sans-serif;color:white;overflow:auto">
+    <div style="width:min(700px,100%);padding:clamp(22px,5vw,44px);border:1px solid #ffffff38;border-radius:28px;background:linear-gradient(145deg,#ffffff24,#ffffff0d);box-shadow:0 30px 100px #0009">
+      <div style="display:flex;align-items:center;gap:12px;font-weight:800"><span style="display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#ffd08b,#f07838);color:#27160e;font-size:23px">R</span><span>RohanOS setup</span><span id="bootStepCount" style="margin-left:auto;color:#f9c89f;font-size:12px;letter-spacing:1px">STEP 1 OF 4</span></div>
+      <div id="bootStepContent" style="min-height:290px;display:flex;flex-direction:column;justify-content:center;padding:30px 0">
+        <div style="font-size:12px;letter-spacing:2px;color:#ffc18a">WELCOME</div><h1 style="font-size:clamp(30px,6vw,48px);line-height:1.08;margin:12px 0">Welcome to RohanOS</h1><p style="color:#e4dce9;line-height:1.7;max-width:500px">Let's set up your desktop. This quick setup will prepare your device and personalise your workspace.</p>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:space-between;border-top:1px solid #ffffff2b;padding-top:20px"><button id="bootBack" type="button" style="display:none;padding:13px 22px;border-radius:12px;border:1px solid #ffffff38;background:#ffffff12;color:white;font-weight:700;cursor:pointer">Back</button><button id="bootNext" type="button" style="margin-left:auto;padding:13px 25px;border:0;border-radius:12px;background:linear-gradient(135deg,#ffd19b,#ff9954);color:#29170f;font-weight:800;cursor:pointer">Get started</button></div>
     </div>
   </section>
-  <script>try{if(localStorage.getItem("rohanos-setup-complete-v4")!=="yes"){document.body.classList.add("setup-active");document.getElementById("setupOverlay").classList.remove("hidden");}}catch(e){document.body.classList.add("setup-active");document.getElementById("setupOverlay").classList.remove("hidden");}</script>
+  <script>
+  (function(){
+    const overlay=document.getElementById('setupOverlay'), body=document.getElementById('bootStepContent'), counter=document.getElementById('bootStepCount'), next=document.getElementById('bootNext'), back=document.getElementById('bootBack');
+    const KEY='rohanos-setup-complete-v5'; let step=0;
+    const data={region:'GB',keyboard:'United Kingdom',name:'RohanOS-PC',appearance:'dark'};
+    const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const steps=[
+      {title:'Welcome to RohanOS',desc:"Let's set up your desktop. This quick setup will prepare your device and personalise your workspace.",html:''},
+      {title:'Region and keyboard',desc:'Choose the region and keyboard layout for this device.',html:'<label style="display:grid;gap:8px;margin-top:18px">Country or region<select id="bootRegion" style="padding:13px;border-radius:10px;background:#211d2c;color:white;border:1px solid #ffffff44"><option value="GB">United Kingdom</option><option value="US">United States</option><option value="IE">Ireland</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="IN">India</option></select></label><label style="display:grid;gap:8px;margin-top:14px">Keyboard layout<select id="bootKeyboard" style="padding:13px;border-radius:10px;background:#211d2c;color:white;border:1px solid #ffffff44"><option>United Kingdom</option><option>United States</option></select></label>'},
+      {title:'Network connection',desc:navigator.onLine?'Your device is online. RohanOS will use the connection already active on your computer.':'Your device appears to be offline. You can continue and connect in your device network settings.',html:'<div style="margin-top:18px;padding:17px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff12">● '+(navigator.onLine?'Internet connection detected':'Currently offline')+'<p style="font-size:12px;line-height:1.6;color:#ded6e5">A website cannot scan nearby Wi-Fi networks or read Wi-Fi passwords. Use your computer or tablet network menu to connect.</p></div>'},
+      {title:'Personalise your device',desc:'Choose a name and appearance for your RohanOS desktop.',html:'<label style="display:grid;gap:8px;margin-top:18px">Device name<input id="bootName" maxlength="24" value="RohanOS-PC" style="padding:13px;border-radius:10px;background:#211d2c;color:white;border:1px solid #ffffff44"></label><label style="display:grid;gap:8px;margin-top:14px">Appearance<select id="bootAppearance" style="padding:13px;border-radius:10px;background:#211d2c;color:white;border:1px solid #ffffff44"><option value="dark">Dark glass</option><option value="light">Light glass</option></select></label>'}
+    ];
+    function capture(){let e=document.getElementById('bootRegion');if(e)data.region=e.value;e=document.getElementById('bootKeyboard');if(e)data.keyboard=e.value;e=document.getElementById('bootName');if(e)data.name=e.value.trim()||'RohanOS-PC';e=document.getElementById('bootAppearance');if(e)data.appearance=e.value;}
+    function render(){const s=steps[step];counter.textContent='STEP '+(step+1)+' OF '+steps.length;body.innerHTML='<div style="font-size:11px;letter-spacing:2px;color:#ffc18a">ROHANOS • DEVICE SETUP</div><h1 style="font-size:clamp(29px,5vw,42px);line-height:1.12;margin:12px 0">'+s.title+'</h1><p style="color:#e4dce9;line-height:1.7;max-width:520px">'+s.desc+'</p>'+s.html;back.style.display=step?'block':'none';next.textContent=step===steps.length-1?'Finish setup':'Continue';if(step===1){document.getElementById('bootRegion').value=data.region;document.getElementById('bootKeyboard').value=data.keyboard;}if(step===3){document.getElementById('bootName').value=data.name;document.getElementById('bootAppearance').value=data.appearance;}}
+    function finish(){capture();try{localStorage.setItem('rohanos-device-settings',JSON.stringify(data));localStorage.setItem(KEY,'yes');}catch(e){}document.body.classList.toggle('light-mode',data.appearance==='light');overlay.remove();}
+    next.addEventListener('click',function(){capture();if(step<steps.length-1){step++;render();}else finish();});
+    back.addEventListener('click',function(){capture();if(step>0){step--;render();}});
+    try{if(localStorage.getItem(KEY)==='yes')overlay.remove();}catch(e){}
+    if(document.getElementById('setupOverlay'))render();
+  })();
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
