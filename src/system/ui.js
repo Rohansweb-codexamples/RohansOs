@@ -1,0 +1,2 @@
+export function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('show');clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
+export function initClock(){const el=document.querySelector('#clock');const update=()=>el.textContent=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date());update();setInterval(update,15000)}
