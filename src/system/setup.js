@@ -1,35 +1,17 @@
-const KEY='rohanos-setup-complete-v1';
-const overlay=document.querySelector('#setupOverlay');
-const content=document.querySelector('#setupContent');
-const stepLabel=document.querySelector('#setupStep');
-const next=document.querySelector('#setupNext');
-const back=document.querySelector('#setupBack');
+const KEY='rohanos-setup-complete-v2';
+const overlay=document.querySelector('#setupOverlay'),content=document.querySelector('#setupContent'),stepLabel=document.querySelector('#setupStep'),next=document.querySelector('#setupNext'),back=document.querySelector('#setupBack');
 let step=0;
-const steps=[
- {label:'1 of 3',button:'Get started',title:'A fresh start.',body:'Welcome to your new RohanOS device. Let’s get a few things ready before you reach the desktop.',art:'<div class="setup-orb"><span>R</span></div>'},
- {label:'2 of 3',button:'Use this connection',title:'Let’s check your network.',body:'RohanOS will use the network connection your device is already using. It will not scan for other Wi-Fi networks or change your Wi-Fi settings.',art:'<div class="wifi-illustration"><span class="wifi-symbol">◔</span><span class="wifi-dot"></span></div><div class="network-status" id="networkStatus"><span class="status-dot"></span><span>Checking current connection…</span></div><p class="setup-note">For privacy, websites cannot see your Wi-Fi name or password. Your device controls the actual Wi-Fi connection.</p>'},
- {label:'3 of 3',button:'Finish setup',title:'You’re all set.',body:'Your RohanOS desktop is ready. You can open your apps from the launcher or the dock.',art:'<div class="ready-art"><div class="ready-window"><i></i><i></i><i></i><b>R</b></div></div>'}
-];
-function networkInfo(){
- const status=document.querySelector('#networkStatus');
- if(!status)return;
- const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
- const online=navigator.onLine;
- const wifi=connection?.type==='wifi';
- const label=!online?'No internet connection detected':wifi?'This device is using Wi-Fi': 'This device is online';
- const detail=!online?'You can finish setup, then connect your device using its normal Wi-Fi controls.':wifi?'Using the Wi-Fi connection already selected on this device.':'Using the device’s existing network connection.';
- status.innerHTML='<span class="status-dot '+(online?'online':'offline')+'"></span><span><strong>'+label+'</strong><small>'+detail+'</small></span>';
+const svg={globe:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><path d="M8 32h48M32 8c8 8 11 16 11 24S40 48 32 56C24 48 21 40 21 32S24 16 32 8z"/></svg>',wifi:'<svg viewBox="0 0 64 64"><path d="M7 24a39 39 0 0 1 50 0M15 33a27 27 0 0 1 34 0M23 42a15 15 0 0 1 18 0"/><circle cx="32" cy="51" r="3" fill="currentColor" stroke="none"/></svg>',spark:'<svg viewBox="0 0 64 64"><path d="m32 5 6.5 19.5L58 32l-19.5 7.5L32 59l-6.5-19.5L6 32l19.5-7.5z"/></svg>'};
+const steps=[{title:'Welcome to RohanOS',desc:'Let’s get your desktop ready. This quick setup takes just a moment.',icon:'spark',kind:'welcome'},{title:'Your region and keyboard',desc:'Choose the settings this device should use.',icon:'globe',kind:'region'},{title:'Connect to a network',desc:'RohanOS will use the connection your device is already using. It cannot scan for Wi-Fi networks or read Wi-Fi passwords from a browser.',icon:'wifi',kind:'network'},{title:'Make it yours',desc:'Give your device a name. You can change this later in Settings.',icon:'spark',kind:'device'}];
+function connectionStatus(){const online=navigator.onLine;const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;const isWifi=c?.type==='wifi';return {title:!online?'You’re offline':isWifi?'Connected through Wi-Fi':'Internet connection detected',sub:!online?'Continue setup and connect using your device’s Wi-Fi menu.':isWifi?'Using the Wi-Fi connection already active on this device.':'Your browser confirms an internet connection. Wi-Fi details are hidden for privacy.' ,online};}
+function render(){const s=steps[step];stepLabel.textContent='STEP '+(step+1)+' OF '+steps.length;
+let fields='';
+if(s.kind==='region')fields='<div class="setup-fields"><label>Country or region<select id="setupRegion"><option value="GB">United Kingdom</option><option value="US">United States</option><option value="IE">Ireland</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="IN">India</option></select></label><label>Keyboard layout<select id="setupKeyboard"><option>United Kingdom</option><option>United States</option></select></label></div>';
+if(s.kind==='network'){const n=connectionStatus();fields='<div class="setup-network"><span class="network-led '+(n.online?'online':'offline')+'"></span><div><strong>'+n.title+'</strong><small>'+n.sub+'</small></div><button type="button" id="refreshNetwork">Check again</button></div><div class="setup-hint">To change Wi-Fi, open your computer or tablet’s normal network settings. RohanOS will never try to join a different network.</div>';}
+if(s.kind==='device')fields='<div class="setup-fields"><label>Device name<input id="setupDeviceName" maxlength="24" value="RohanOS-PC" autocomplete="off"></label><label>Appearance<select id="setupAppearance"><option value="dark">Dark glass</option><option value="light">Light glass</option></select></label></div>';
+content.innerHTML='<div class="setup-visual '+s.kind+'">'+svg[s.icon]+'</div><div class="setup-copy"><span class="setup-eyebrow">ROHANOS SETUP</span><h1>'+s.title+'</h1><p>'+s.desc+'</p></div>'+fields;
+next.textContent=step===steps.length-1?'Start using RohanOS':'Continue';back.classList.toggle('hidden',step===0);
+const refresh=document.querySelector('#refreshNetwork');if(refresh)refresh.onclick=()=>render();
 }
-function render(){
- const s=steps[step];stepLabel.textContent=s.label;content.innerHTML='<div class="setup-art">'+s.art+'</div><div class="setup-copy"><div class="setup-eyebrow">WELCOME TO ROHANOS</div><h1>'+s.title+'</h1><p>'+s.body+'</p></div>';
- next.textContent=s.button;back.classList.toggle('hidden',step===0);
- if(step===1)networkInfo();
-}
-function finish(){localStorage.setItem(KEY,'yes');overlay.classList.add('hidden');document.body.classList.remove('setup-active')}
-export function initSetup(){
- if(localStorage.getItem(KEY)==='yes')return;
- document.body.classList.add('setup-active');overlay.classList.remove('hidden');render();
- next.addEventListener('click',()=>{if(step<2){step++;render()}else finish()});
- back.addEventListener('click',()=>{if(step>0){step--;render()}});
- window.addEventListener('online',networkInfo);window.addEventListener('offline',networkInfo);
-}
+function finish(){const region=document.querySelector('#setupRegion')?.value||'GB';const keyboard=document.querySelector('#setupKeyboard')?.value||'United Kingdom';const name=document.querySelector('#setupDeviceName')?.value.trim()||'RohanOS-PC';const appearance=document.querySelector('#setupAppearance')?.value||'dark';localStorage.setItem('rohanos-device-settings',JSON.stringify({region,keyboard,name,appearance}));localStorage.setItem(KEY,'yes');document.body.classList.toggle('light-mode',appearance==='light');overlay.classList.add('hidden');document.body.classList.remove('setup-active');}
+export function initSetup(){if(localStorage.getItem(KEY)==='yes')return;document.body.classList.add('setup-active');overlay.classList.remove('hidden');render();next.addEventListener('click',()=>{if(step<steps.length-1){step++;render()}else finish()});back.addEventListener('click',()=>{if(step>0){step--;render()}});window.addEventListener('online',()=>{if(steps[step].kind==='network')render()});window.addEventListener('offline',()=>{if(steps[step].kind==='network')render()});}
