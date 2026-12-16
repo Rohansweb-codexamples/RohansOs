@@ -21,10 +21,10 @@
       <div class="topbar-right"><span id="weatherLabel">Your workspace</span><span id="clock">--:--</span><button class="icon-button" id="quickSettings" aria-label="Quick settings">☷</button></div>
     </header>
     <section class="desktop-icons" aria-label="Desktop shortcuts">
-      <button class="desktop-icon" data-open="files"><span class="app-icon icon-files">▤</span><span>Files</span></button>
-      <button class="desktop-icon" data-open="browser"><span class="app-icon icon-browser">◉</span><span>Browser</span></button>
-      <button class="desktop-icon" data-open="notes"><span class="app-icon icon-notes">✎</span><span>Notes</span></button>
-      <button class="desktop-icon" data-open="settings"><span class="app-icon icon-settings">⚙</span><span>Settings</span></button>
+      <button class="desktop-icon" data-open="files"><span class="app-icon icon-files" data-icon="files"></span><span>Files</span></button>
+      <button class="desktop-icon" data-open="browser"><span class="app-icon icon-browser" data-icon="browser"></span><span>Browser</span></button>
+      <button class="desktop-icon" data-open="notes"><span class="app-icon icon-notes" data-icon="notes"></span><span>Notes</span></button>
+      <button class="desktop-icon" data-open="settings"><span class="app-icon icon-settings" data-icon="settings"></span><span>Settings</span></button>
     </section>
     <section id="windowLayer" class="window-layer" aria-live="polite"></section>
     <section id="launcher" class="launcher hidden">
@@ -35,11 +35,11 @@
     <footer class="dock-wrap"><nav class="dock" id="dock" aria-label="App dock">
       <button class="dock-app" data-open="launcher" aria-label="App launcher"><span class="dock-logo">R</span></button>
       <span class="dock-divider"></span>
-      <button class="dock-app" data-open="files" title="Files">▤</button>
-      <button class="dock-app" data-open="browser" title="Browser">◉</button>
-      <button class="dock-app" data-open="notes" title="Notes">✎</button>
-      <button class="dock-app" data-open="calculator" title="Calculator">＋</button>
-      <button class="dock-app" data-open="settings" title="Settings">⚙</button>
+      <button class="dock-app" data-open="files" title="Files"><span data-icon="files"></span></button>
+      <button class="dock-app" data-open="browser" title="Browser"><span data-icon="browser"></span></button>
+      <button class="dock-app" data-open="notes" title="Notes"><span data-icon="notes"></span></button>
+      <button class="dock-app" data-open="calculator" title="Calculator"><span data-icon="calculator"></span></button>
+      <button class="dock-app" data-open="settings" title="Settings"><span data-icon="settings"></span></button>
     </nav></footer>
     <div id="toast" class="toast" role="status"></div>
   </main>
