@@ -19,3 +19,11 @@
 .launcher input{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);backdrop-filter:blur(12px)}
 .icon-button{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18)}
 .toast{background:rgba(34,29,45,.72);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+
+/* Crisp, consistent SVG app icon system */
+.app-icon{position:relative;display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);box-shadow:0 10px 25px #0003,inset 0 1px rgba(255,255,255,.45);backdrop-filter:blur(12px)}
+.app-icon svg,.dock-app svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-files{background:linear-gradient(145deg,#ffca83,#ed8c46);color:#593014}.icon-browser{background:linear-gradient(145deg,#9ce7ec,#4a9cc5);color:#123c59}.icon-notes{background:linear-gradient(145deg,#fff0a9,#eab45b);color:#604019}.icon-settings{background:linear-gradient(145deg,#d8c7fa,#8f79bd);color:#34254f}
+.dock-app{display:grid;place-items:center;color:#fff}.dock-app svg{width:23px;height:23px}.dock-app [data-icon]{display:grid;place-items:center}
+.desktop-icon{gap:8px}.desktop-icon .app-icon{width:54px;height:54px;border-radius:17px}
+.app-tile{min-height:100px}.app-tile .app-icon{width:54px;height:54px;border-radius:17px}
