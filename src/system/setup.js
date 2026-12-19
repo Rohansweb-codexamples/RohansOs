@@ -76,6 +76,26 @@ function stepNetwork() {
     <div class="setup-hint">The Browser app opens public websites in a window.</div>`;
 }
 
+function stepRegion() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · REGION</span>
+    <h1>Is this the right region?</h1>
+    <p class="setup-lead">Choose your country and keyboard layout so dates, language and typing work as expected.</p>
+    <div class="setup-fields">
+      <label>Country or region
+        <select id="setupRegion">
+          ${REGIONS.map(([code, name]) => `<option value="${code}" ${draft.region === code ? 'selected' : ''}>${name}</option>`).join('')}
+        </select>
+      </label>
+      <label>Keyboard layout
+        <select id="setupKeyboard">
+          ${KEYBOARDS.map(name => `<option value="${name}" ${draft.keyboard === name ? 'selected' : ''}>${name}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="setup-hint">You can change these settings later.</div>`;
+}
+
 function stepUse() {
   const choices = [
     ['personal', 'Personal', 'For everyday use at home.'],
