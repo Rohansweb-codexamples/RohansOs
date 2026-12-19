@@ -142,7 +142,8 @@ function stepReady() {
     <h1>You're all set, ${draft.userName}</h1>
     <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
     <div class="setup-summary">
-      <div><span>Account</span><b>${draft.accountEmail || draft.userName}</b></div>\n      <div><span>Device use</span><b>${({personal:'Personal',school:'School',business:'Business'})[draft.accountType] || 'Personal'}</b></div>
+      <div><span>Account</span><b>${draft.accountEmail || draft.userName}</b></div>
+      <div><span>Device use</span><b>${({personal:'Personal',school:'School',business:'Business'})[draft.accountType] || 'Personal'}</b></div>
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
@@ -164,9 +165,11 @@ function renderSetup() {
   el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
 
   screen.querySelectorAll('[data-setup-use]').forEach(button => {
-    button.onclick = () => { draft.accountType = button.dataset.setupUse; screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button)); };\n  });
+    button.onclick = () => { draft.accountType = button.dataset.setupUse; screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button)); };
+  });
   screen.querySelectorAll('[data-account-mode]').forEach(button => {
-    button.onclick = () => { capture(false); accountMode = button.dataset.accountMode; accountMessage = ''; renderSetup(); };\n  });
+    button.onclick = () => { capture(false); accountMode = button.dataset.accountMode; accountMessage = ''; renderSetup(); };
+  });
   screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
     button.onclick = () => {
       draft.avatarColor = button.dataset.setupAvatar;
