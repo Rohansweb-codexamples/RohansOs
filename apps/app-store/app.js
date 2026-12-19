@@ -23,12 +23,26 @@ export const appStoreApp = {
       grid.innerHTML = list.length ? list.map(p => {
         const isInstalled = installed().has(p.id);
         const icon = p.metadata?.iconUrl ? '<img src="'+esc(p.metadata.iconUrl)+'" alt="">' : glyph('developer');
-        return '<article class="market-card"><div class="market-card-icon">'+icon+'</div><div class="market-card-copy"><b>'+esc(p.name)+'</b><small>'+esc(p.metadata?.description || 'A Nexora desktop app')+'</small><span>By '+esc(p.metadata?.creator || 'Independent developer')+' · '+esc(p.metadata?.version || '1.0.0')+'</span></div><button class="btn small '+(isInstalled ? '' : 'primary')+'" data-install="'+esc(p.id)+'">'+(isInstalled ? 'Uninstall' : 'Install')+'</button></article>';
+        return '<article class="market-card"><div class="market-card-icon">'+icon+'</div><div class="market-card-copy"><b>'+esc(p.name)+'</b><small>'+esc(p.metadata?.description || 'A Nexora desktop app')+'</small><span>By '+esc(p.metadata?.creator || 'Independent developer')+' · '+esc(p.metadata?.version || '1.0.0')+'</span></div><button class="btn small '+(isInstalled ? '' : 'primary')+'" data-install="'+esc(p.id)+'">'+(isInstalled ? 'Uninstall' : 'Download')+'</button></article>';
       }).join('') : '<div class="market-empty"><b>Nothing here yet</b><span>Download a .nexapp package or create an app in Developer Studio.</span></div>';
       root.querySelectorAll('[data-install]').forEach(button => button.onclick = () => {
         const item = list.find(p => p.id === button.dataset.install); if (!item) return;
-        if (installed().has(item.id)) { uninstallProject(item.id); api.toast('App uninstalled'); }
-        else { installProject(item); api.toast(item.name + ' added to your desktop'); }
+        if (installed().has(item.id)) {
+          uninstallProject(item.id); api.toast('App uninstalled'); render(); return;
+        }
+        const pack = {
+          format: 'nexora-app', packageVersion: 1, name: item.name,
+          slug: item.slug, kind: 'app', metadata: item.metadata || {},
+          files: item.files || {}, publisher: item.metadata?.creator || 'Independent developer',
+          createdWith: 'Nexora Developer Studio'
+        };
+        const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/vnd.nexora.app+json' });
+        const link = document.createElement('a'), href = URL.createObjectURL(blob);
+        link.href = href;
+        link.download = String(item.name || 'nexora-app').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.nexapp';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 1500);
+        api.toast('App package downloaded. Open Install from file to set it up.');
         render();
       });
       root.querySelector('#marketFoot').textContent = cloudConfigured() ? 'Connected to the Nexora app catalogue. Downloaded packages can also be installed offline.' : 'Install a .nexapp package from your device, or connect to the Nexora cloud catalogue.';
