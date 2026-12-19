@@ -29,11 +29,11 @@ create index if not exists rohanos_domains_project_id
 alter table public.rohanos_projects enable row level security;
 alter table public.rohanos_domains enable row level security;
 
-drop policy if exists "Published RohanOS apps are visible" on public.rohanos_projects;
+drop policy if exists "Published RohanOS projects are visible" on public.rohanos_projects;
 create policy "Published RohanOS apps are visible"
   on public.rohanos_projects for select
   to anon, authenticated
-  using (published = true and kind = 'app');
+  using (published = true);
 
 drop policy if exists "Owners can view their RohanOS projects" on public.rohanos_projects;
 create policy "Owners can view their RohanOS projects"
