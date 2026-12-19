@@ -288,10 +288,12 @@ export function startSetup(onDesktop) {
   if (!screen) return;
   const next = el('#setupNext');
   const back = el('#setupBack');
-  next.onclick = () => {
+  next.onclick = async () => {
     if (!capture(true)) return;
+    if (step === 2 && !(await authenticateSetupAccount())) return;
     if (step < STEPS.length - 1) {
       step++;
+      accountMessage = '';
       renderSetup();
     } else {
       finishSetup();
