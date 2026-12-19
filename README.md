@@ -24,7 +24,7 @@ Your PIN can be changed later in **Settings › Accounts**. All settings, files 
 - **Calculator** — standard calculator with keyboard support.
 - **Terminal** — real commands against the same files: `ls`, `cd`, `cat`, `mkdir`, `echo`, `rm`, `open`, `neofetch`.
 - **Sticky Notes** — colour-coded notes saved locally.
-- **Rohan Browser** — address bar, shortcuts and an embedded web view (some sites block embedding).
+- **Nexora Browser** — address bar, shortcuts and an embedded web view (some sites block embedding).
 - **Settings** — System, Personalisation, Apps, Accounts, Time & language, Accessibility, Privacy & security, Windows Update and About.
 
 ## Shell features
@@ -54,10 +54,12 @@ RohanOS now includes:
 - **App Store** — install and remove locally created or publicly published RohanOS apps.
 - **Developer Studio** — create desktop apps and websites with separate HTML, CSS and JavaScript files, live desktop/mobile previews, local saving, installation and publishing.
 - **Desktop integration** — installed custom apps appear in Start and as desktop shortcuts.
-- **RohanOS.nex** — open `rohanos.nex` in Rohan Browser for the built-in developer portal. Published projects receive an internal address such as `my-site.rohanos.nex`. These are RohanOS in-browser addresses, not public DNS domains.
+- **RohanOS.nex** — open `rohanos.nex` in Nexora Browser for the built-in developer portal. Published projects receive an internal address such as `my-site.rohanos.nex`. These are RohanOS in-browser addresses, not public DNS domains.
 - **Supabase cloud storage** — projects and domain mappings can sync between devices after you connect your own Supabase project and sign in.
 
 ### Connect Supabase
+
+Supabase is the cloud backend for Nexora Developer Studio. The app uses **Authentication** for accounts, **Database** for project records and domains, and **Storage** for each project's source bundle.
 
 1. Create a Supabase project.
 2. Open the Supabase SQL Editor and run `supabase/schema.sql`.
