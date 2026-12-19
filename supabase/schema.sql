@@ -229,12 +229,12 @@ create table if not exists public.nexora_devices (
 );
 create index if not exists nexora_devices_business on public.nexora_devices(business_id,last_seen desc);
 create or replace function public.nexora_is_business_manager(p_business_id uuid)
-returns boolean language sql stable security definer set search_path=public,auth as $
+returns boolean language sql stable security definer set search_path=public,auth as $nexora$
   select exists (
     select 1 from public.nexora_business_members
     where business_id=p_business_id and user_id=auth.uid() and role='manager'
   );
-$;
+$nexora$;
 revoke all on function public.nexora_is_business_manager(uuid) from public;
 grant execute on function public.nexora_is_business_manager(uuid) to authenticated;
 
@@ -267,7 +267,7 @@ grant select on public.nexora_businesses, public.nexora_business_members, public
 grant insert,update,delete on public.nexora_businesses, public.nexora_business_members to authenticated;
 
 create or replace function public.nexora_register_device(p_device_key text,p_device_name text,p_metadata jsonb default '{}'::jsonb)
-returns uuid language plpgsql security definer set search_path=public,auth as $
+returns uuid language plpgsql security definer set search_path=public,auth as $nexora$
 declare v_user uuid := auth.uid(); v_business uuid; v_id uuid;
 begin
   if v_user is null then raise exception 'Sign in to register this device'; end if;
@@ -284,7 +284,7 @@ begin
 end $;
 
 create or replace function public.nexora_manager_update_device(p_device_id uuid,p_device_name text,p_status text)
-returns void language plpgsql security definer set search_path=public,auth as $
+returns void language plpgsql security definer set search_path=public,auth as $nexora$
 declare v_business uuid;
 begin
   if p_status not in ('active','retired') then raise exception 'Invalid device status'; end if;
