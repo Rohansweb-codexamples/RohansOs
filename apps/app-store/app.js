@@ -1,5 +1,5 @@
 import { glyph } from '../../src/system/icons.js';
-import { cloudConfigured, cloudListProjects } from '../../src/system/cloud.js';
+import { cloudConfigured, cloudListProjects, cloudAdminListSystemApps } from '../../src/system/cloud.js';
 import { getProjects, installProject, getInstalledIds, uninstallProject } from '../../src/system/custom-apps.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 export const appStoreApp = {
@@ -87,7 +87,7 @@ export const appStoreApp = {
     });
     async function refresh() {
       if (!cloudConfigured()) { render(); return; }
-      try { online = await cloudListProjects({ store: true }); render(); }
+      try { const [published, defaults] = await Promise.all([cloudListProjects({ store: true }), cloudAdminListSystemApps()]); online = [...published, ...defaults.map(item => ({ id: 'system-' + item.id, name: item.name, slug: item.id, kind: 'app', files: item.package || {}, metadata: { description: item.description, creator: 'Nexora', iconUrl: item.icon_url }, published: true, systemDefault: true }))]; render(); }
       catch (error) { root.querySelector('#marketFoot').textContent = error.message; render(); }
     }
     root.querySelector('#marketRefresh').onclick = refresh;
