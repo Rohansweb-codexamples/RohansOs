@@ -46,3 +46,23 @@ Your PIN can be changed later in **Settings › Accounts**. All settings, files 
 - `src/main.js` — entry point and session boot
 - `src/system/` — settings store, virtual file system, window manager, shell, setup/lock, UI helpers, icon set and app registry
 - `apps/<app>/app.js` — each app in its own folder
+
+
+## App Store, Developer Studio and RohanOS.nex
+
+RohanOS now includes:
+- **App Store** — install and remove locally created or publicly published RohanOS apps.
+- **Developer Studio** — create desktop apps and websites with separate HTML, CSS and JavaScript files, live desktop/mobile previews, local saving, installation and publishing.
+- **Desktop integration** — installed custom apps appear in Start and as desktop shortcuts.
+- **RohanOS.nex** — open `rohanos.nex` in Rohan Browser for the built-in developer portal. Published projects receive an internal address such as `my-site.rohanos.nex`. These are RohanOS in-browser addresses, not public DNS domains.
+- **Supabase cloud storage** — projects and domain mappings can sync between devices after you connect your own Supabase project and sign in.
+
+### Connect Supabase
+
+1. Create a Supabase project.
+2. Open the Supabase SQL Editor and run `supabase/schema.sql`.
+3. In RohanOS, open **Developer Studio → Cloud & domains**.
+4. Enter your Supabase Project URL and the public anon/publishable key, then choose **Save connection**.
+5. Create an account or sign in. Never use the Supabase service-role key in the browser.
+
+Until Supabase is connected, projects are saved locally in the browser. Real public domains (for example, custom .com or .co.uk domains) need a separate public hosting and DNS setup; the initial `.rohanos.nex` address system works inside Rohan Browser.
