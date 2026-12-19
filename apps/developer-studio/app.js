@@ -1,10 +1,10 @@
 import { glyph } from '../../src/system/icons.js';
 import { cloudConfigured, getCloudClient, cloudSignIn, cloudSignOut, cloudSaveProject, cloudListProjects, cloudClaimDomain, getCloudConfig, saveCloudConfig, cloudUser } from '../../src/system/cloud.js';
-import { getProjects, saveProject, installProject } from '../../src/system/custom-apps.js';
+import { getProjects, saveProject, installProject, projectDocument } from '../../src/system/custom-apps.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const slugify = value => String(value || 'my-project').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42) || 'my-project';
-const starter = { html: '<main class="welcome"><span class="eyebrow">MADE WITH ROHANOS</span><h1>Hello, world.</h1><p>Your next great idea starts here.</p><button id="hello">Try me</button></main>', css: 'body{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e9f4ff,#d9d8ff);font-family:Inter,Arial,sans-serif;color:#152b48}.welcome{max-width:620px;padding:48px;border:1px solid #fff;border-radius:28px;background:#ffffffb8;box-shadow:0 24px 70px #34508025}.eyebrow{font-size:11px;letter-spacing:.16em;color:#4d75b9;font-weight:800}h1{font-size:48px;letter-spacing:-.05em;margin:12px 0}p{color:#63738c}button{border:0;border-radius:12px;background:#326fe8;color:white;padding:12px 20px;font-weight:700;cursor:pointer}', js: "document.querySelector('#hello')?.addEventListener('click',()=>alert('Your RohanOS app is working!'))" };
+const starter = { html: '<main class="welcome"><span class="eyebrow">MADE WITH ROHANOS</span><h1>Hello, world.</h1><p>Your next great idea starts here.</p><button id="hello">Try me</button></main>', css: 'body{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e9f4ff,#d9d8ff);font-family:Inter,Arial,sans-serif;color:#152b48}.welcome{max-width:620px;padding:48px;border:1px solid #fff;border-radius:28px;background:#ffffffb8;box-shadow:0 24px 70px #34508025}.eyebrow{font-size:11px;letter-spacing:.16em;color:#4d75b9;font-weight:800}h1{font-size:48px;letter-spacing:-.05em;margin:12px 0}p{color:#63738c}button{border:0;border-radius:12px;background:#326fe8;color:white;padding:12px 20px;font-weight:700;cursor:pointer}', js: "document.querySelector('#hello')?.addEventListener('click',event=>{event.currentTarget.textContent='It works!';})" };
 export const developerStudioApp = {
   id: 'developer-studio', name: 'Developer Studio', icon: 'developer', width: 1180, height: 760,
   render(root, api) {
@@ -66,10 +66,7 @@ export const developerStudioApp = {
       if (!active) return;
       const frame = root.querySelector('#devPreview');
       if (!frame) return;
-      const html = active.files.html || '';
-      const css = String(active.files.css || '').replace(/<\/style/gi,'');
-      const js = String(active.files.js || '').replace(/<\/script/gi,'');
-      frame.srcdoc = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Inter,Arial,sans-serif;margin:0;padding:22px}'+css+'</style></head><body>'+html.replace(/<script[\s\S]*?<\/script>/gi,'')+'<script>'+js+'<\/script></body></html>';
+      frame.srcdoc = projectDocument(active);
       frame.parentElement.classList.toggle('mobile', previewMode === 'mobile');
     }
     function openProject(id) {
