@@ -1,4 +1,3 @@
-import '../../styles/admin-studio.css';
 import { glyph } from '../../src/system/icons.js';
 import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage } from '../../src/system/cloud.js';
 import { projectDocument } from '../../src/system/custom-apps.js';
