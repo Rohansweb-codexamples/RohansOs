@@ -82,6 +82,18 @@ const APP_GLYPHS = {
 };
 
 export function appIcon(appId, extra = '') {
+  if (String(appId).startsWith('custom-')) {
+    try {
+      const projectId = String(appId).slice(7);
+      const projects = JSON.parse(localStorage.getItem('rohanos.dev.projects.v1') || '[]');
+      const project = projects.find(item => item.id === projectId);
+      const iconUrl = project?.metadata?.iconUrl || '';
+      if (/^(https:\/\/|data:image\/)/i.test(iconUrl)) {
+        const safeUrl = iconUrl.replace(/[&"<>]/g, ch => ({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[ch]));
+        return `<span class="app-icon tile-${appId}${extra ? ' ' + extra : ''}"><img src="${safeUrl}" alt=""></span>`;
+      }
+    } catch { /* use the standard app glyph */ }
+  }
   return `<span class="app-icon tile-${appId}${extra ? ' ' + extra : ''}">${glyph(APP_GLYPHS[appId] || 'file')}</span>`;
 }
 
