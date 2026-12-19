@@ -51,7 +51,7 @@ export const browserApp = {
             </div>
             <p class="browser-note">Some websites refuse to load inside another page. If a site stays blank, open it in a new browser tab instead.</p>
           </div>
-          <iframe id="browserFrame" title="Web page" sandbox="allow-forms allow-scripts allow-same-origin allow-popups" hidden></iframe>
+          <iframe id="browserFrame" title="Web page" sandbox="allow-forms allow-scripts allow-popups" hidden></iframe>
         </div>
         <div class="statusbar"><span id="browserStatus">Ready</span><span class="status-right">Rohan Browser · Safe browsing on</span></div>
       </div>`;
@@ -134,7 +134,7 @@ export const browserApp = {
     });
     root.querySelector('#browserReload').onclick = () => {
       if (!frame.hidden && url.value) {
-        frame.src = url.value;
+        go(url.value, false);
         status.textContent = 'Reloading…';
       }
     };
@@ -145,10 +145,8 @@ export const browserApp = {
         const target = history[index];
         home.hidden = true;
         frame.hidden = false;
-        frame.src = target;
+        go(target, false);
         url.value = target;
-        status.textContent = 'Loaded ' + target.replace(/^https?:\/\//, '');
-        updateNav();
       }
     };
     forward.onclick = () => {
