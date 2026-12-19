@@ -105,6 +105,11 @@ export const developerStudioApp = {
     async function syncCloud() {
       if (!active) return;
       saveCurrent();
+      if (!cloudConfigured()) {
+        root.querySelector('#devSaveState').textContent = 'Saved locally';
+        api.toast('Saved on this device. Connect Supabase to sync across devices.');
+        return;
+      }
       try {
         const record = await cloudSaveProject(active);
         active.cloudId = record.id;
@@ -115,23 +120,33 @@ export const developerStudioApp = {
     }
     async function publish() {
       if (!active) return;
-      saveCurrent();
-      const slug = slugify(active.slug || active.name);
-      active.slug = slug;
-      active.published = true;
-      saveProject(active);
-      try {
-        if (cloudConfigured()) {
-          const record = await cloudSaveProject(active);
-          active.cloudId = record.id;
-          await cloudClaimDomain(record.id, slug + '.rohanos.nex');
-          saveProject(active);
-          api.toast('Published to ' + slug + '.rohanos.nex');
-        } else {
-          api.toast('Published on this device at ' + slug + '.rohanos.nex. Connect Supabase to share it.');
-        }
-        renderWorkspace();
-      } catch (error) { active.published = false; saveProject(active); api.toast(error.message); }
+      const suggested = slugify(active.slug || active.name);
+      modal.hidden = false;
+      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal"><h2>Publish your project</h2><p>Choose its RohanOS address. Anyone with the address can view a published website or app listing.</p><label>RohanOS domain<input id="devDomainInput" value="${esc(suggested)}" maxlength="42"></label><div class="dev-cloud-note"><b id="devDomainPreview">${esc(suggested)}.rohanos.nex</b><br>RohanOS internal domain · not a public DNS domain</div><div class="dev-modal-actions"><button class="btn" id="devPublishCancel">Cancel</button><button class="btn primary" id="devPublishConfirm">Publish</button></div></div>`;
+      const close = () => { modal.hidden = true; };
+      modal.querySelector('.dev-modal-backdrop').onclick = close;
+      modal.querySelector('#devPublishCancel').onclick = close;
+      const domainInput = modal.querySelector('#devDomainInput');
+      domainInput.oninput = () => { modal.querySelector('#devDomainPreview').textContent = slugify(domainInput.value) + '.rohanos.nex'; };
+      modal.querySelector('#devPublishConfirm').onclick = async () => {
+        const slug = slugify(domainInput.value);
+        if (slug === 'rohanos') { api.toast('That domain is reserved for the RohanOS portal.'); return; }
+        close();
+        saveCurrent();
+        active.slug = slug;
+        active.published = true;
+        saveProject(active);
+        try {
+          if (cloudConfigured()) {
+            const record = await cloudSaveProject(active);
+            active.cloudId = record.id;
+            await cloudClaimDomain(record.id, slug + '.rohanos.nex');
+            saveProject(active);
+            api.toast('Published to ' + slug + '.rohanos.nex');
+          } else { api.toast('Published on this device at ' + slug + '.rohanos.nex. Connect Supabase to share it.'); }
+          renderWorkspace();
+        } catch (error) { active.published = false; saveProject(active); api.toast(error.message); }
+      };
     }
     async function cloudSettings() {
       const config = getCloudConfig();
