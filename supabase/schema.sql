@@ -21,7 +21,7 @@ create table if not exists public.rohanos_domains (
  constraint rohanos_domains_suffix check (domain ~ '^[a-z0-9][a-z0-9-]*\.rohanos\.nex$')
 );
 alter table public.rohanos_domains drop constraint if exists rohanos_domains_suffix;
-alter table public.rohanos_domains add constraint rohanos_domains_suffix check (domain ~ '^[a-z0-9][a-z0-9-]*\\.rohanos\\.nex on public.rohanos_projects (kind, published) where published = true;
+alter table public.rohanos_domains add constraint rohanos_domains_suffix check (domain ~ '^[a-z0-9][a-z0-9-]*\.rohanos\.nex$');
 create index if not exists rohanos_domains_project_id on public.rohanos_domains (project_id);
 alter table public.rohanos_projects enable row level security;
 alter table public.rohanos_domains enable row level security;
