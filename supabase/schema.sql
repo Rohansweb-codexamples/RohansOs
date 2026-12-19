@@ -289,11 +289,8 @@ declare v_business uuid;
 begin
   if p_status not in ('active','retired') then raise exception 'Invalid device status'; end if;
   select business_id into v_business from public.nexora_devices where id=p_device_id;
-  if v_business is null or not (
-    public.nexora_is_admin() or exists (
-      select 1 from public.nexora_business_members
-      where business_id=v_business and user_id=auth.uid() and role='manager'
-    )
+  if not public.nexora_is_admin() and (
+    v_business is null or not public.nexora_is_business_manager(v_business)
   ) then raise exception 'You do not manage this device'; end if;
   update public.nexora_devices set
     device_name=left(coalesce(nullif(trim(p_device_name),''),device_name),100),
