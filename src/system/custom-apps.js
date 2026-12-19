@@ -30,7 +30,7 @@ export function getInstalledApps() {
   const ids = new Set(getInstalledIds());
   return getProjects().filter(project => ids.has(project.id) && project.kind === 'app').map(project => ({
     id: 'custom-' + project.id, projectId: project.id, name: project.name,
-    icon: 'developer', width: 980, height: 680,
+    icon: 'custom-' + project.id, width: 980, height: 680,
     render(root) {
       root.innerHTML = '<div class="custom-app-host"><iframe title="'+String(project.name).replace(/[&<>"]/g,'')+'" sandbox="allow-scripts" style="width:100%;height:100%;border:0;background:white"></iframe></div>';
       root.querySelector('iframe').srcdoc = projectDocument(project);
