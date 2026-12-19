@@ -13,6 +13,7 @@ export function saveProject(project) {
   if (index >= 0) list[index] = project; else list.unshift(project);
   localStorage.setItem(PROJECTS_KEY, JSON.stringify(list));
   document.dispatchEvent(new CustomEvent('rohanos:projects'));
+  document.dispatchEvent(new CustomEvent('rohanos:apps'));
   return project;
 }
 export function getInstalledIds() {
