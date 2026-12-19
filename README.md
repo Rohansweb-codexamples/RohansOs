@@ -94,3 +94,30 @@ where user_id = (
 5. Create a default app or edit the Nexora portal home page. Published default apps appear in the Nexora App Store for signed-in users.
 
 The SQL schema uses Supabase Row Level Security. Keep the service-role key private; RohanOS only uses the public publishable key. Account passwords are handled by Supabase Auth and are not stored in RohanOS local storage.
+
+
+### App permissions and Nexora app API
+
+In Developer Studio → **App details**, or Nexora Admin Studio → **Default apps**, choose whether an app may access the current user's RohanOS files or Nexora account profile. The App Store installer displays these permissions before installation. Apps receive only the capabilities enabled in their package.
+
+When a permission is enabled, app code can use:
+
+```js
+// List files in Documents
+const files = await Nexora.files.list('documents');
+
+// Read a text file by its RohanOS file ID
+const file = await Nexora.files.read(files[0].id);
+
+// Create a file in Documents
+const created = await Nexora.files.create({
+  parentId: 'documents',
+  name: 'Hello from Nexora.txt',
+  content: 'Saved from my app'
+});
+
+// Read the signed-in Nexora profile
+const profile = await Nexora.account.getProfile();
+```
+
+File access is limited to the RohanOS virtual file system. The account API returns the signed-in user's email, display name and role; it does not expose passwords or Supabase secret keys.
