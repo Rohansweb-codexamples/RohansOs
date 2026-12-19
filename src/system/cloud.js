@@ -148,3 +148,73 @@ export async function cloudGetPage(pageKey) {
   if (error) throw error;
   return data;
 }
+
+
+export async function cloudRegisterDevice(deviceKey, deviceName = 'RohanOS device', metadata = {}) {
+  const client = await getCloudClient();
+  const { data, error } = await client.rpc('nexora_register_device', {
+    p_device_key: deviceKey,
+    p_device_name: deviceName,
+    p_metadata: metadata
+  });
+  if (error) throw error;
+  return data;
+}
+export async function cloudListBusinessMemberships() {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_business_members')
+    .select('business_id,user_id,role,created_at,nexora_businesses(name,slug)')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudAdminListBusinesses() {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_businesses')
+    .select('id,name,slug,created_at,nexora_business_members(user_id,role)')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudAdminCreateBusiness(name, slug, managerUserId) {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in as a Nexora administrator.');
+  const { data: business, error } = await client.from('nexora_businesses')
+    .insert({ name: String(name).trim(), slug: String(slug).trim().toLowerCase(), created_by: user.id })
+    .select().single();
+  if (error) throw error;
+  if (managerUserId) {
+    const { error: memberError } = await client.from('nexora_business_members')
+      .insert({ business_id: business.id, user_id: managerUserId, role: 'manager', added_by: user.id });
+    if (memberError) throw memberError;
+  }
+  return business;
+}
+export async function cloudAdminAddBusinessMember(businessId, userId, role = 'member') {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in as a Nexora administrator.');
+  const { data, error } = await client.from('nexora_business_members')
+    .upsert({ business_id: businessId, user_id: userId, role: role === 'manager' ? 'manager' : 'member', added_by: user.id }, { onConflict: 'business_id,user_id' })
+    .select().single();
+  if (error) throw error;
+  return data;
+}
+export async function cloudListManagedDevices() {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_devices')
+    .select('id,user_id,business_id,device_name,last_seen,status,metadata')
+    .order('last_seen', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudManagerUpdateDevice(deviceId, deviceName, status) {
+  const client = await getCloudClient();
+  const { error } = await client.rpc('nexora_manager_update_device', {
+    p_device_id: deviceId,
+    p_device_name: deviceName,
+    p_status: status
+  });
+  if (error) throw error;
+}
