@@ -68,3 +68,29 @@ Supabase is the cloud backend for Nexora Developer Studio. The app uses **Authen
 5. Create an account or sign in. Never use the Supabase service-role key in the browser.
 
 Until Supabase is connected, projects are saved locally in the browser. Real public domains (for example, custom .com or .co.uk domains) need a separate public hosting and DNS setup; the initial `.rohanos.nex` address system works inside Nexora Browser.
+
+
+## Nexora Accounts and Admin Studio
+
+RohanOS supports Nexora account sign-in on the lock screen (with the local device PIN as an offline alternative). In **Settings → Accounts**, users can create/sign in to a Nexora account, back up the browser's RohanOS settings and virtual files to Supabase, and restore the latest backup on another device. Backups are private to the signed-in account.
+
+**Nexora Admin Studio** is the administrator workspace for publishing default app packages, customising the Nexora portal home page and viewing registered Nexora accounts. Admin permissions are controlled by the Supabase profile role; a normal user cannot promote themselves.
+
+### Enable Nexora accounts and make the first administrator
+
+1. Run the complete, latest `supabase/schema.sql` in the Supabase SQL Editor.
+2. In RohanOS, open **Settings → Accounts** and create your Nexora account. If email confirmation is enabled in Supabase Authentication, confirm the email before signing in.
+3. In the Supabase SQL Editor, replace the email below with the email address you registered, then run:
+
+```sql
+update public.nexora_profiles
+set role = 'admin', updated_at = now()
+where user_id = (
+  select id from auth.users where lower(email) = lower('YOUR_EMAIL@example.com')
+);
+```
+
+4. Sign out and sign back in to RohanOS. Open **Nexora Admin Studio** from Start.
+5. Create a default app or edit the Nexora portal home page. Published default apps appear in the Nexora App Store for signed-in users.
+
+The SQL schema uses Supabase Row Level Security. Keep the service-role key private; RohanOS only uses the public publishable key. Account passwords are handled by Supabase Auth and are not stored in RohanOS local storage.
