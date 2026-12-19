@@ -122,3 +122,18 @@ const profile = await Nexora.account.getProfile();
 ```
 
 File access is limited to the RohanOS virtual file system. The account API returns the signed-in user's email, display name and role; it does not expose passwords or Supabase secret keys.
+
+
+## Nexora Business
+
+Nexora administrators can create business organisations in **Nexora Admin Studio → Businesses**, then assign existing Nexora accounts as business managers or members. A Nexora account can currently belong to one business organisation.
+
+Business managers can open **Admin Studio → Devices** to see only devices registered by accounts in their own organisation. They can rename devices and mark them as retired. Device registration happens automatically when a signed-in RohanOS session starts. Device visibility and manager actions are protected by Supabase Row Level Security and security-definer RPC checks; the browser UI is not the security boundary.
+
+To enable this feature, run the latest complete `supabase/schema.sql` in the Supabase SQL Editor. Create the business from Admin Studio and assign the manager from the existing Nexora accounts list. Add employees as business members from the same page. When those members sign in on RohanOS, their devices are registered to the business.
+
+## Nexora Browser
+
+The browser now has an in-app settings centre with Ocean, Midnight, Light, Sunset and Forest themes, search engine selection, quick-link controls, cookie information and a built-in extension manager. The built-in extensions currently manage Nexora's start page and browser preferences; Chrome Web Store extensions and arbitrary third-party extension scripts are not supported by the embedded browser.
+
+For safety, external sites remain sandboxed inside RohanOS. This means Nexora cannot inspect or delete cookies belonging to other websites. The cookie panel can clear readable first-party RohanOS cookies only. Use **Open in browser tab** to open a website in Chrome with its normal cookie storage, sign-in and site settings. Chrome controls third-party and HttpOnly cookies.
