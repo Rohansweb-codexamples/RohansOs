@@ -64,3 +64,87 @@ export async function cloudResolveDomain(domain) {
   const { data, error } = await client.from('rohanos_domains').select('domain, rohanos_projects(*)').eq('domain', domain).maybeSingle();
   if (error) throw error; return data?.rohanos_projects || null;
 }
+
+export async function cloudSignUp(email, password, displayName = '') {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.signUp({
+    email: String(email).trim().toLowerCase(),
+    password,
+    options: { data: { display_name: String(displayName || '').trim() } }
+  });
+  if (error) throw error;
+  return data;
+}
+export async function cloudGetProfile() {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) return null;
+  const { data, error } = await client.from('nexora_profiles').select('*').eq('user_id', user.id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+export async function cloudSaveBackup(backupData, deviceName = 'RohanOS device') {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in with your Nexora account to back up this device.');
+  const { data, error } = await client.from('nexora_backups').insert({
+    owner_id: user.id,
+    device_name: String(deviceName || 'RohanOS device'),
+    backup_data: backupData || {}
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function cloudListBackups() {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to view your Nexora backups.');
+  const { data, error } = await client.from('nexora_backups').select('id,device_name,created_at').eq('owner_id', user.id).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudRestoreBackup(backupId) {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to restore your Nexora backup.');
+  const { data, error } = await client.from('nexora_backups').select('backup_data').eq('id', backupId).eq('owner_id', user.id).single();
+  if (error) throw error;
+  return data.backup_data;
+}
+export async function cloudAdminListProfiles() {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_profiles').select('user_id,display_name,role,created_at').order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudAdminSaveSystemApp(app) {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_system_apps').upsert({
+    id: app.id, name: app.name, description: app.description || '',
+    icon_url: app.icon_url || null, package: app.package || {}, enabled: app.enabled !== false,
+    updated_at: new Date().toISOString()
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function cloudAdminListSystemApps() {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_system_apps').select('*').order('name');
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudAdminSavePage(page) {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_pages').upsert({
+    page_key: page.page_key, title: page.title, content: page.content || {},
+    published: !!page.published, updated_at: new Date().toISOString()
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function cloudGetPage(pageKey) {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_pages').select('*').eq('page_key', pageKey).maybeSingle();
+  if (error) throw error;
+  return data;
+}
