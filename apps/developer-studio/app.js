@@ -1,6 +1,6 @@
 import { glyph } from '../../src/system/icons.js';
 import { cloudConfigured, getCloudClient, cloudSignIn, cloudSignOut, cloudSaveProject, cloudListProjects, cloudClaimDomain, getCloudConfig, saveCloudConfig, cloudUser } from '../../src/system/cloud.js';
-import { getProjects, saveProject, installProject, projectDocument } from '../../src/system/custom-apps.js';
+import { getProjects, saveProject, projectDocument } from '../../src/system/custom-apps.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const slugify = value => String(value || 'my-project').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42) || 'my-project';
@@ -15,7 +15,7 @@ export const developerStudioApp = {
     root.innerHTML = `
       <div class="devstudio">
         <aside class="dev-sidebar"><div class="dev-brand">${glyph('developer')}<div><b>Developer Studio</b><small>Build for RohanOS</small></div></div><button class="dev-new" id="devNew">${glyph('plus')}New project</button><div class="dev-side-label">YOUR PROJECTS</div><div id="devProjectList" class="dev-project-list"></div><div class="dev-sidebar-bottom"><button class="dev-side-action" id="devSettings">${glyph('gear')}Cloud & domains</button><a href="https://www.rohansweb.co.uk" target="_blank" rel="noopener">Rohan's Web</a></div></aside>
-        <section class="dev-main"><header class="dev-top"><div><span class="dev-breadcrumb">WORKSPACE /</span><b id="devProjectName">Welcome</b></div><div class="dev-actions"><span id="devSaveState" class="dev-save-state">Local workspace</span><button class="btn small" id="devInstall" disabled>${glyph('download')}Install</button><button class="btn small primary" id="devSave">${glyph('save')}Save</button><button class="btn small" id="devPublish">Publish</button></div></header>
+        <section class="dev-main"><header class="dev-top"><div><span class="dev-breadcrumb">WORKSPACE /</span><b id="devProjectName">Welcome</b></div><div class="dev-actions"><span id="devSaveState" class="dev-save-state">Local workspace</span><button class="btn small" id="devDetails" disabled>App details</button><button class="btn small" id="devInstall" disabled>${glyph('download')}Download package</button><button class="btn small primary" id="devSave">${glyph('save')}Save</button><button class="btn small" id="devPublish">Publish</button></div></header>
         <div class="dev-workspace" id="devWorkspace"><div class="dev-welcome"><div class="dev-welcome-icon">${glyph('code')}</div><h2>Make something brilliant.</h2><p>Create a website or a desktop app, then preview it as you build.</p><button class="btn primary" id="devStart">Create a project</button></div></div>
         <div class="dev-status"><span>HTML · CSS · JavaScript</span><span id="devDomainStatus">Your projects are private until published.</span></div></section>
       </div>
@@ -36,6 +36,7 @@ export const developerStudioApp = {
       workspace.innerHTML = projectMarkup();
       root.querySelector('#devProjectName').textContent = active.name;
       root.querySelector('#devInstall').disabled = active.kind !== 'app';
+      root.querySelector('#devDetails').disabled = false;
       root.querySelector('#devDomainStatus').textContent = active.published ? active.slug + '.rohanos.nex' : 'Your project is private until published.';
       const editor = root.querySelector('#devCode');
       editor.value = active.files[file] || '';
@@ -84,7 +85,7 @@ export const developerStudioApp = {
       modal.querySelector('#devCreate').onclick = () => {
         const name = modal.querySelector('#devName').value.trim() || 'My project';
         const kind = modal.querySelector('#devKind').value;
-        active = { id: 'p-' + crypto.randomUUID(), name, kind, slug: slugify(name), published: false, files: { ...starter }, updatedAt: Date.now() };
+        active = { id: 'p-' + crypto.randomUUID(), name, kind, slug: slugify(name), published: false, files: { ...starter }, metadata: { creator: '', description: '', version: '1.0.0', iconUrl: '', faviconUrl: '' }, updatedAt: Date.now() };
         saveProject(active); close(); renderWorkspace(); refreshList();
       };
     }
@@ -152,7 +153,7 @@ export const developerStudioApp = {
         const local = getProjects();
         rows.forEach(row => {
           const existing = local.find(project => project.cloudId === row.id);
-          const remote = { id: existing?.id || row.id, cloudId: row.id, name: row.name, slug: row.slug, kind: row.kind, files: row.files || {}, published: !!row.published, updatedAt: Date.parse(row.updated_at || '') || Date.now() };
+          const remote = { id: existing?.id || row.id, cloudId: row.id, name: row.name, slug: row.slug, kind: row.kind, files: row.files || {}, metadata: row.metadata || {}, published: !!row.published, updatedAt: Date.parse(row.updated_at || '') || Date.now() };
           if (!existing || (existing.updatedAt || 0) < remote.updatedAt) saveProject(remote);
         });
         projects = getProjects();
@@ -172,12 +173,51 @@ export const developerStudioApp = {
       modal.querySelector('#devAccount').onclick = async () => { try { const user = await cloudUser(); api.toast(user ? 'Signed in as '+user.email : 'Enter your email and password below.'); } catch(e) { api.toast(e.message); } };
       modal.querySelector('#devLogout').onclick = async () => { try { await cloudSignOut(); api.toast('Signed out'); } catch(e) { api.toast(e.message); } };
     }
+    function editDetails() {
+      if (!active) return;
+      const meta = active.metadata || {};
+      modal.hidden = false;
+      modal.innerHTML = '<div class="dev-modal-backdrop"></div><div class="dev-modal dev-details-modal"><h2>App identity & appearance</h2><p>Set the details people see in Nexora Browser, the App Store and the installer.</p><label>Display name<input id="metaName" value="' + esc(active.name) + '" maxlength="48"></label><label>Made by<input id="metaCreator" value="' + esc(meta.creator || '') + '" placeholder="Your name or studio"></label><label>Description<input id="metaDescription" value="' + esc(meta.description || '') + '" maxlength="150" placeholder="What does your app do?"></label><div class="dev-meta-grid"><label>Version<input id="metaVersion" value="' + esc(meta.version || '1.0.0') + '" placeholder="1.0.0"></label><label>App icon image URL<input id="metaIcon" value="' + esc(meta.iconUrl || '') + '" placeholder="https://…/icon.png"></label></div><label>Website favicon URL<input id="metaFavicon" value="' + esc(meta.faviconUrl || '') + '" placeholder="https://…/favicon.ico"></label><div class="dev-cloud-note">Use square PNG, SVG or ICO artwork for the app icon. The favicon is used by the website preview and published page.</div><div class="dev-modal-actions"><button class="btn" id="metaCancel">Cancel</button><button class="btn primary" id="metaSave">Save details</button></div></div>';
+      const close = () => { modal.hidden = true; };
+      modal.querySelector('.dev-modal-backdrop').onclick = close;
+      modal.querySelector('#metaCancel').onclick = close;
+      modal.querySelector('#metaSave').onclick = () => {
+        active.name = modal.querySelector('#metaName').value.trim() || active.name;
+        active.metadata = {
+          creator: modal.querySelector('#metaCreator').value.trim(),
+          description: modal.querySelector('#metaDescription').value.trim(),
+          version: modal.querySelector('#metaVersion').value.trim() || '1.0.0',
+          iconUrl: modal.querySelector('#metaIcon').value.trim(),
+          faviconUrl: modal.querySelector('#metaFavicon').value.trim()
+        };
+        saveProject(active); close(); renderWorkspace(); refreshList();
+        root.querySelector('#devSaveState').textContent = 'Details saved locally';
+      };
+    }
+    function downloadPackage() {
+      if (!active || active.kind !== 'app') return;
+      const editor = root.querySelector('#devCode');
+      if (editor) active.files[file] = editor.value;
+      const pack = {
+        format: 'nexora-app', packageVersion: 1, name: active.name,
+        slug: active.slug, kind: 'app', metadata: active.metadata || {},
+        files: active.files || {}, publisher: (active.metadata || {}).creator || 'Independent developer',
+        createdWith: 'Nexora Developer Studio'
+      };
+      const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/vnd.nexora.app+json' });
+      const link = document.createElement('a'), href = URL.createObjectURL(blob);
+      link.href = href; link.download = slugify(active.name) + '.nexapp';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 1500);
+      saveCurrent(); api.toast('Nexora app package downloaded');
+    }
     root.querySelector('#devNew').onclick = newProject;
     root.querySelector('#devStart').onclick = newProject;
     root.querySelector('#devSettings').onclick = cloudSettings;
     root.querySelector('#devSave').onclick = syncCloud;
+    root.querySelector('#devDetails').onclick = editDetails;
     root.querySelector('#devPublish').onclick = publish;
-    root.querySelector('#devInstall').onclick = () => { if (!active) return; saveCurrent(); installProject(active); api.toast('Installed on your desktop'); };
+    root.querySelector('#devInstall').onclick = downloadPackage;
     refreshList();
     pullCloudProjects();
     api.onClose(() => {});
