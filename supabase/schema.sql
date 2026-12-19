@@ -275,7 +275,6 @@ begin
   insert into public.nexora_devices(user_id,business_id,device_key,device_name,last_seen,status,metadata)
   values(v_user,v_business,p_device_key,left(coalesce(p_device_name,'RohanOS device'),100),now(),'active',coalesce(p_metadata,'{}'::jsonb))
   on conflict(user_id,device_key) do update set
-    device_name=excluded.device_name,
     business_id=excluded.business_id,
     last_seen=now(),
     metadata=excluded.metadata
