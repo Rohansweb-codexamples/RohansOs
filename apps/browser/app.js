@@ -155,10 +155,8 @@ export const browserApp = {
         const target = history[index];
         home.hidden = true;
         frame.hidden = false;
-        frame.src = target;
+        go(target, false);
         url.value = target;
-        status.textContent = 'Loaded ' + target.replace(/^https?:\/\//, '');
-        updateNav();
       }
     };
     updateNav();
