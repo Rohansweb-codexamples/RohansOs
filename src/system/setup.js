@@ -314,10 +314,31 @@ function openSignin() {
   if (panel) panel.hidden = false;
   const s = getSettings();
   const input = el('#pinInput');
+  const accountForm = el('#nexoraLockForm');
+  const pinForm = el('#signinForm');
+  nexoraSigninMode = cloudConfigured();
+  if (accountForm) accountForm.hidden = !nexoraSigninMode;
+  if (pinForm) pinForm.hidden = nexoraSigninMode;
+  const options = el('#signinOptions');
+  if (options) options.textContent = nexoraSigninMode ? 'Use device PIN instead' : 'Use Nexora account';
   if (input) {
     input.value = '';
     input.placeholder = s.pin ? 'PIN' : 'Press Enter to sign in';
-    setTimeout(() => input.focus(), 220);
+    if (!nexoraSigninMode) setTimeout(() => input.focus(), 220);
+  }
+  const continueButton = el('#nexoraLockContinue');
+  if (continueButton) {
+    continueButton.hidden = true;
+    cloudUser().then(async user => {
+      if (!user || !nexoraSigninMode || !continueButton.isConnected) return;
+      continueButton.textContent = 'Continue as ' + (user.email || 'Nexora user');
+      continueButton.hidden = false;
+      continueButton.onclick = async () => {
+        const profile = await cloudGetProfile();
+        if (profile?.display_name) updateSettings({ userName: profile.display_name });
+        unlockAndStart();
+      };
+    }).catch(() => {});
   }
   const msg = el('#signinMsg');
   if (msg) msg.textContent = '';
