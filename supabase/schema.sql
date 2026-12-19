@@ -281,7 +281,7 @@ begin
     metadata=excluded.metadata
   returning id into v_id;
   return v_id;
-end $;
+end $nexora$;
 
 create or replace function public.nexora_manager_update_device(p_device_id uuid,p_device_name text,p_status text)
 returns void language plpgsql security definer set search_path=public,auth as $nexora$
@@ -299,7 +299,7 @@ begin
     device_name=left(coalesce(nullif(trim(p_device_name),''),device_name),100),
     status=p_status
   where id=p_device_id;
-end $;
+end $nexora$;
 revoke all on function public.nexora_register_device(text,text,jsonb) from public;
 revoke all on function public.nexora_manager_update_device(uuid,text,text) from public;
 grant execute on function public.nexora_register_device(text,text,jsonb) to authenticated;
