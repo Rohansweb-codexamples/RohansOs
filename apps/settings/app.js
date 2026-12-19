@@ -2,6 +2,7 @@ import { getSettings, updateSettings, subscribeSettings, WALLPAPERS, ACCENTS, fo
 import { glyph } from '../../src/system/icons.js';
 import { toast, confirmDialog, escapeHtml, clearNotifications } from '../../src/system/ui.js';
 import { VFS } from '../../src/system/fs.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudSignOut, cloudUser, cloudGetProfile, cloudSaveBackup, cloudListBackups, cloudRestoreBackup } from '../../src/system/cloud.js';
 
 const SECTIONS = [
   { id: 'system', label: 'System', icon: 'monitor' },
@@ -26,7 +27,8 @@ const INSTALLED_APPS = [
   ['notes', 'Sticky Notes', '5.2 MB'],
   ['settings', 'Settings', '1.8 MB'],
   ['app-store', 'App Store', 'Built in'],
-  ['developer-studio', 'Developer Studio', 'Built in']
+  ['developer-studio', 'Developer Studio', 'Built in'],
+  ['admin-studio', 'Nexora Admin Studio', 'Built in']
 ];
 
 function getPath(object, path) {
@@ -190,9 +192,18 @@ export const settingsApp = {
       return `
         ${pageHead('Accounts', 'Your profile, sign-in options and account security.')}
         ${card('Your info', 'user', `
-          <div class="profile-row"><span class="avatar xl" id="accountAvatar" style="background:${s.avatarColor}">${(s.userName || 'R').charAt(0).toUpperCase()}</span><div><b class="profile-name">${escapeHtml(s.userName)}</b><small>Local account · Administrator</small></div></div>
+          <div class="profile-row"><span class="avatar xl" id="accountAvatar" style="background:${s.avatarColor}">${(s.userName || 'R').charAt(0).toUpperCase()}</span><div><b class="profile-name">${escapeHtml(s.userName)}</b><small id="nexoraRole">Local account · Device profile</small></div></div>
           ${row('Display name', 'Shown on the lock screen, Start and Settings.', `<div class="inline-field"><input class="text-input" id="displayNameInput" value="${escapeHtml(s.userName)}" maxlength="24"><button class="btn small" id="displayNameSave">Save</button></div>`)}
           ${row('Avatar colour', 'Choose the colour of your account picture.', `<div class="accent-grid small">${ACCENTS.map(accent => `<button class="accent-swatch${s.avatarColor.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-avatar="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div>`)}
+        `)}
+        ${card('Nexora account', 'cloud', `
+          <div class="nexora-account-status" id="nexoraAccountStatus">Checking Nexora account…</div>
+          <label class="nexora-auth-field">Email address<input class="text-input" id="nexoraEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+          <label class="nexora-auth-field">Password<input class="text-input" id="nexoraPassword" type="password" autocomplete="current-password" placeholder="Your Nexora password"></label>
+          <div class="button-row"><button class="btn primary" id="nexoraLogin">Sign in</button><button class="btn" id="nexoraCreate">Create account</button><button class="btn" id="nexoraLogout" hidden>Sign out</button></div>
+          <p class="card-note">Use one Nexora account across RohanOS devices. Supabase securely handles your password.</p>
+          <div class="button-row"><button class="btn" id="nexoraBackup">Back up this device</button><button class="btn" id="nexoraRestore">Restore backup</button></div>
+          <div id="nexoraBackupStatus" class="card-note"></div>
         `)}
         ${card('Sign-in options', 'lock', `
           ${row('PIN', 'Four digits, used on the lock screen.', `<div class="inline-field"><input class="text-input pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" value="${escapeHtml(s.pin)}"><button class="btn small" id="pinSave">Update</button></div>`)}
@@ -428,6 +439,56 @@ export const settingsApp = {
       }
 
       if (section === 'accounts') {
+        const status = content.querySelector('#nexoraAccountStatus');
+        const login = content.querySelector('#nexoraLogin');
+        const create = content.querySelector('#nexoraCreate');
+        const logout = content.querySelector('#nexoraLogout');
+        const email = content.querySelector('#nexoraEmail');
+        const password = content.querySelector('#nexoraPassword');
+        const backupStatus = content.querySelector('#nexoraBackupStatus');
+        const setStatus = message => { if (status) status.textContent = message; };
+        if (!cloudConfigured()) setStatus('Connect Supabase in Developer Studio → Cloud & domains first.');
+        else cloudUser().then(async user => {
+          if (!user) { setStatus('Not signed in · Sign in or create a Nexora account.'); return; }
+          const profile = await cloudGetProfile();
+          setStatus('Signed in as ' + user.email);
+          if (email) email.value = user.email || '';
+          if (password) password.hidden = true;
+          if (login) login.hidden = true;
+          if (create) create.hidden = true;
+          if (logout) logout.hidden = false;
+          const role = content.querySelector('#nexoraRole');
+          if (role) role.textContent = 'Nexora account · ' + (profile?.role === 'admin' ? 'Administrator' : 'Standard user');
+        }).catch(error => setStatus(error.message));
+        login.onclick = async () => {
+          try { login.disabled = true; await cloudSignIn(email.value, password.value); toast('Signed in to Nexora'); renderSection(); }
+          catch (e) { setStatus(e.message); login.disabled = false; }
+        };
+        create.onclick = async () => {
+          try { create.disabled = true; await cloudSignUp(email.value, password.value, getSettings().userName); setStatus('Account created. Check your email if confirmation is enabled, then sign in.'); create.disabled = false; }
+          catch (e) { setStatus(e.message); create.disabled = false; }
+        };
+        logout.onclick = async () => { try { await cloudSignOut(); toast('Signed out of Nexora'); renderSection(); } catch (e) { setStatus(e.message); } };
+        content.querySelector('#nexoraBackup').onclick = async () => {
+          try {
+            const snapshot = {};
+            for (let i=0;i<localStorage.length;i++) { const key=localStorage.key(i); if (key && key.startsWith('rohanos.')) snapshot[key]=localStorage.getItem(key); }
+            const result = await cloudSaveBackup({ localStorage: snapshot, version: 1 }, getSettings().deviceName);
+            backupStatus.textContent = 'Backup saved · ' + new Date(result.created_at).toLocaleString();
+          } catch (e) { backupStatus.textContent = e.message; }
+        };
+        content.querySelector('#nexoraRestore').onclick = async () => {
+          try {
+            const backups = await cloudListBackups();
+            if (!backups.length) { backupStatus.textContent = 'No backups found for this account.'; return; }
+            const chosen = backups[0];
+            if (!confirm('Restore the latest backup from ' + chosen.device_name + '? This replaces this browser saved RohanOS data.')) return;
+            const snapshot = await cloudRestoreBackup(chosen.id);
+            Object.entries(snapshot.localStorage || {}).forEach(([key,value]) => { if (key.startsWith('rohanos.')) localStorage.setItem(key,value); });
+            backupStatus.textContent = 'Backup restored. Reloading RohanOS…';
+            setTimeout(() => location.reload(), 500);
+          } catch (e) { backupStatus.textContent = e.message; }
+        };
         const nameInput = content.querySelector('#displayNameInput');
         content.querySelector('#displayNameSave').onclick = () => {
           const name = nameInput.value.trim() || 'Rohan';
