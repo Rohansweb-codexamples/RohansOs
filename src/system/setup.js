@@ -1,15 +1,15 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudGetProfile } from './cloud.js';
+import { cloudConfigured, cloudSignIn, cloudUser, cloudGetProfile } from './cloud.js';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const STEPS = [
-  { id: 'network', label: 'Internet' },
-  { id: 'use', label: 'Use' },
-  { id: 'account', label: 'Account' },
+  { id: 'welcome', label: 'Welcome' },
   { id: 'region', label: 'Region' },
+  { id: 'network', label: 'Network' },
+  { id: 'account', label: 'Account' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'ready', label: 'Ready' }
@@ -24,9 +24,6 @@ let desktopStarter = () => {};
 let lockCallback = null;
 let signinOpen = false;
 let nexoraSigninMode = false;
-let accountMode = 'signup';
-let accountMessage = '';
-let accountBusy = false;
 
 function el(selector) {
   return document.querySelector(selector);
@@ -41,10 +38,6 @@ function capture(validate = true) {
   if (region) draft.region = region.value;
   const keyboard = el('#setupKeyboard');
   if (keyboard) draft.keyboard = keyboard.value;
-  const email = el('#setupEmail');
-  if (email) draft.accountEmail = email.value.trim().toLowerCase();
-  const password = el('#setupPassword');
-  if (password) draft.accountPassword = password.value;
   const name = el('#setupName');
   if (name) draft.userName = name.value.trim() || 'Rohan';
   const device = el('#setupDevice');
@@ -63,6 +56,31 @@ function capture(validate = true) {
   return true;
 }
 
+function stepWelcome() {
+  return `
+    <div class="setup-art">${'<span class="windows-mark big"><i></i><i></i><i></i><i></i></span>'}</div>
+    <span class="setup-kicker">ROHANOS DEVICE SETUP</span>
+    <h1>Welcome to RohanOS</h1>
+    <p class="setup-lead">Your new Windows-style desktop, with blue glass, real folders and files, and a full set of settings. Let's get it ready in a few quick steps.</p>
+    <ul class="setup-points">
+      <li><span>${glyph('folder')}</span>Files, folders, Notepad and a working Recycle Bin</li>
+      <li><span>${glyph('apps')}</span>Apps, Terminal, Paint, Photos and a browser</li>
+      <li><span>${glyph('palette')}</span>Wallpaper, accent colour, taskbar and accessibility settings</li>
+    </ul>`;
+}
+
+function stepRegion() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · REGION</span>
+    <h1>Set your region</h1>
+    <p class="setup-lead">Choose the country and keyboard layout RohanOS should use for dates, numbers and typing.</p>
+    <div class="setup-fields">
+      <label>Country or region<select id="setupRegion">${REGIONS.map(([code, label]) => `<option value="${code}"${draft.region === code ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+      <label>Keyboard layout<select id="setupKeyboard">${KEYBOARDS.map(name => `<option${draft.keyboard === name ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+    </div>
+    <div class="setup-hint">You can change both later in Settings › Time & language.</div>`;
+}
+
 function stepNetwork() {
   const online = navigator.onLine;
   return `
@@ -76,52 +94,24 @@ function stepNetwork() {
     <div class="setup-hint">The Browser app opens public websites in a window.</div>`;
 }
 
-function stepRegion() {
-  return `
-    <span class="setup-kicker">STEP ${step + 1} · REGION</span>
-    <h1>Is this the right region?</h1>
-    <p class="setup-lead">Choose your country and keyboard layout so dates, language and typing work as expected.</p>
-    <div class="setup-fields">
-      <label>Country or region
-        <select id="setupRegion">
-          ${REGIONS.map(([code, name]) => `<option value="${code}" ${draft.region === code ? 'selected' : ''}>${name}</option>`).join('')}
-        </select>
-      </label>
-      <label>Keyboard layout
-        <select id="setupKeyboard">
-          ${KEYBOARDS.map(name => `<option value="${name}" ${draft.keyboard === name ? 'selected' : ''}>${name}</option>`).join('')}
-        </select>
-      </label>
-    </div>
-    <div class="setup-hint">You can change these settings later.</div>`;
-}
-
-function stepUse() {
-  const choices = [
-    ['personal', 'Personal', 'For everyday use at home.'],
-    ['school', 'School', 'For lessons, students and school devices.'],
-    ['business', 'Business', 'For teams, staff and managed devices.']
-  ];
-  return `
-    <span class="setup-kicker">STEP ${step + 1} · HOW WILL YOU USE ROHANOS?</span>
-    <h1>Who is this device for?</h1>
-    <p class="setup-lead">Choose the setup that best describes how you will use RohanOS. You can change this later.</p>
-    <div class="setup-use-grid">${choices.map(([id,title,desc]) => `<button type="button" class="setup-use-card${draft.accountType === id ? ' selected' : ''}" data-setup-use="${id}"><span class="setup-use-icon">${id === 'personal' ? glyph('user') : id === 'school' ? glyph('book') : glyph('briefcase')}</span><b>${title}</b><small>${desc}</small><i>${draft.accountType === id ? 'Selected' : 'Choose'}</i></button>`).join('')}</div>`;
-}
-
 function stepAccount() {
   return `
-    <span class="setup-kicker">STEP ${step + 1} · NEXORA ACCOUNT</span>
-    <h1>${accountMode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
-    <p class="setup-lead">Use your Nexora account to sign in to RohanOS and sync your settings and devices.</p>
-    <div class="setup-auth-switch"><button type="button" data-account-mode="signup" class="${accountMode === 'signup' ? 'active' : ''}">Create an account</button><button type="button" data-account-mode="signin" class="${accountMode === 'signin' ? 'active' : ''}">I already have one</button></div>
-    <div class="setup-auth-fields">
-      ${accountMode === 'signup' ? '<label>Your name<input id="setupName" value="' + (draft.userName || '') + '" maxlength="40" autocomplete="name" placeholder="Your name"></label>' : ''}
-      <label>Email address<input id="setupEmail" type="email" value="${draft.accountEmail || ''}" autocomplete="email" placeholder="you@example.com" required></label>
-      <label>Password<input id="setupPassword" type="password" autocomplete="${accountMode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${accountMode === 'signup' ? 'At least 8 characters' : 'Your password'}" required></label>
+    <span class="setup-kicker">STEP ${step + 1} · ACCOUNT</span>
+    <h1>Who's using this PC?</h1>
+    <p class="setup-lead">Give this device a name and create the account you'll use to sign in.</p>
+    <div class="setup-account-preview">
+      <span class="avatar xl" id="setupAvatar" style="background:${draft.avatarColor}">${(draft.userName || 'R').charAt(0).toUpperCase()}</span>
+      <div class="setup-avatar-colours">${ACCENTS.map(accent => `<button class="accent-swatch${draft.avatarColor.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-avatar="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div>
     </div>
-    <p class="setup-auth-message" role="status">${accountMessage || (cloudConfigured() ? 'Your password is securely handled by Supabase Auth.' : 'Account sign-in is not configured yet. Check the Nexora cloud settings.')}</p>
-    <div class="setup-device-field"><label>Device name<input id="setupDevice" value="${draft.deviceName}" maxlength="24" autocomplete="off"></label></div>`;
+    <div class="setup-fields">
+      <label>Your name<input id="setupName" value="${draft.userName}" maxlength="24" autocomplete="off"></label>
+      <label>Device name<input id="setupDevice" value="${draft.deviceName}" maxlength="24" autocomplete="off"></label>
+    </div>
+    <div class="setup-fields">
+      <label>Create a 4-digit PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
+      <div class="setup-pin-note"><b>You'll use this to sign in.</b><small>This is a demo desktop, so the PIN is stored in this browser only.</small></div>
+    </div>
+    <div class="setup-field-error" id="setupPinError"></div>`;
 }
 
 function stepPrivacy() {
@@ -162,17 +152,16 @@ function stepReady() {
     <h1>You're all set, ${draft.userName}</h1>
     <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
     <div class="setup-summary">
-      <div><span>Account</span><b>${draft.accountEmail || draft.userName}</b></div>
-      <div><span>Device use</span><b>${({personal:'Personal',school:'School',business:'Business'})[draft.accountType] || 'Personal'}</b></div>
+      <div><span>Account</span><b>${draft.userName}</b></div>
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
       <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
-      <div><span>Sign-in</span><b>Nexora email and password</b></div>
+      <div><span>Sign-in</span><b>4-digit PIN</b></div>
     </div>`;
 }
 
-const STEP_VIEWS = [stepNetwork, stepUse, stepAccount, stepRegion, stepPrivacy, stepAppearance, stepReady];
+const STEP_VIEWS = [stepWelcome, stepRegion, stepNetwork, stepAccount, stepPrivacy, stepAppearance, stepReady];
 
 function renderSetup() {
   const screen = el('#setupScreen');
@@ -184,12 +173,6 @@ function renderSetup() {
   el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
   el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
 
-  screen.querySelectorAll('[data-setup-use]').forEach(button => {
-    button.onclick = () => { draft.accountType = button.dataset.setupUse; screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button)); };
-  });
-  screen.querySelectorAll('[data-account-mode]').forEach(button => {
-    button.onclick = () => { capture(false); accountMode = button.dataset.accountMode; accountMessage = ''; renderSetup(); };
-  });
   screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
     button.onclick = () => {
       draft.avatarColor = button.dataset.setupAvatar;
@@ -241,57 +224,8 @@ function renderSetup() {
   }
 }
 
-async function authenticateSetupAccount() {
-  const email = String(draft.accountEmail || '').trim().toLowerCase();
-  const password = String(draft.accountPassword || '');
-  const message = el('.setup-auth-message');
-  if (!cloudConfigured()) {
-    accountMessage = 'Nexora cloud is not configured. Open Developer Studio → Cloud & domains to connect it.';
-    if (message) message.textContent = accountMessage;
-    return false;
-  }
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    accountMessage = 'Enter a valid email address.';
-    if (message) message.textContent = accountMessage;
-    el('#setupEmail')?.focus();
-    return false;
-  }
-  if (password.length < (accountMode === 'signup' ? 8 : 1)) {
-    accountMessage = accountMode === 'signup' ? 'Choose a password with at least 8 characters.' : 'Enter your password.';
-    if (message) message.textContent = accountMessage;
-    el('#setupPassword')?.focus();
-    return false;
-  }
-  const button = el('#setupNext');
-  if (button) { button.disabled = true; button.textContent = accountMode === 'signup' ? 'Creating account…' : 'Signing in…'; }
-  accountBusy = true;
-  try {
-    if (accountMode === 'signup') {
-      const result = await cloudSignUp(email, password, draft.userName || '');
-      if (!result.session) {
-        accountMessage = 'Check your email and confirm your account, then return here and choose “I already have one” to sign in.';
-        if (message) message.textContent = accountMessage;
-        return false;
-      }
-    } else {
-      await cloudSignIn(email, password);
-    }
-    const profile = await cloudGetProfile().catch(() => null);
-    if (profile?.display_name) draft.userName = profile.display_name;
-    draft.accountEmail = email;
-    return true;
-  } catch (error) {
-    accountMessage = error.message || 'We could not complete account setup. Please try again.';
-    if (message) message.textContent = accountMessage;
-    return false;
-  } finally {
-    accountBusy = false;
-    if (button) { button.disabled = false; button.textContent = step === STEPS.length - 1 ? 'Finish setup' : 'Continue'; }
-  }
-}
-
 async function finishSetup() {
-  updateSettings({ ...draft, accountPassword: '', accountEmail: draft.accountEmail || '', accountType: draft.accountType || 'personal', setupComplete: true });
+  updateSettings({ ...draft, setupComplete: true });
   const screen = el('#setupScreen');
   if (screen) screen.hidden = true;
   const boot = el('#bootScreen');
@@ -309,18 +243,16 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy } };
+  draft = { ...getSettings(), privacy: { ...getSettings().privacy } };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
   const next = el('#setupNext');
   const back = el('#setupBack');
-  next.onclick = async () => {
+  next.onclick = () => {
     if (!capture(true)) return;
-    if (step === 2 && !(await authenticateSetupAccount())) return;
     if (step < STEPS.length - 1) {
       step++;
-      accountMessage = '';
       renderSetup();
     } else {
       finishSetup();
