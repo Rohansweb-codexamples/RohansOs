@@ -10,32 +10,47 @@ applySettings();
 initWindowManager();
 initShell();
 
-async function launchDesktop() {
-  if (cloudConfigured()) {
-    try {
-      const user = await cloudUser();
-      if (user) {
-        let deviceKey = localStorage.getItem('rohanos.device.key');
-        if (!deviceKey) { deviceKey = crypto.randomUUID(); localStorage.setItem('rohanos.device.key', deviceKey); }
-        await cloudRegisterDevice(deviceKey, getSettings().deviceName || 'RohanOS device', { platform: navigator.platform || 'web', userAgent: navigator.userAgent });
-      }
-      const defaults = await cloudAdminListSystemApps();
-      defaults.forEach(item => installProject({
-        id: 'system-' + item.id,
-        name: item.name,
-        slug: item.id,
-        kind: 'app',
-        files: item.package || {},
-        metadata: { creator: 'Nexora', description: item.description, iconUrl: item.icon_url || '', permissions: item.package?.permissions || {} },
-        published: true,
-        systemDefault: true,
-        updatedAt: Date.now()
-      }));
-    } catch (error) {
-      console.info('Nexora default apps are not available yet:', error.message);
-    }
-  }
+function launchDesktop() {
+  // Start the local desktop immediately. Cloud sign-in/device sync must never
+  // block the shell from rendering or make the whole OS appear frozen.
   startDesktop();
+
+  if (!cloudConfigured()) return;
+  Promise.resolve().then(async () => {
+    const user = await cloudUser();
+    if (!user) return;
+
+    let deviceKey = localStorage.getItem('rohanos.device.key');
+    if (!deviceKey) {
+      deviceKey = crypto.randomUUID();
+      localStorage.setItem('rohanos.device.key', deviceKey);
+    }
+    await cloudRegisterDevice(
+      deviceKey,
+      getSettings().deviceName || 'RohanOS device',
+      { platform: navigator.platform || 'web', userAgent: navigator.userAgent }
+    );
+
+    const defaults = await cloudAdminListSystemApps();
+    defaults.forEach(item => installProject({
+      id: 'system-' + item.id,
+      name: item.name,
+      slug: item.id,
+      kind: 'app',
+      files: item.package || {},
+      metadata: {
+        creator: 'Nexora',
+        description: item.description,
+        iconUrl: item.icon_url || '',
+        permissions: item.package?.permissions || {}
+      },
+      published: true,
+      systemDefault: true,
+      updatedAt: Date.now()
+    }));
+  }).catch(error => {
+    console.info('Nexora background sync is not available yet:', error.message);
+  });
 }
 
 startSession(launchDesktop);
