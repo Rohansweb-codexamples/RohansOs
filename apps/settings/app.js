@@ -2,7 +2,7 @@ import { getSettings, updateSettings, subscribeSettings, WALLPAPERS, ACCENTS, fo
 import { glyph } from '../../src/system/icons.js';
 import { toast, confirmDialog, escapeHtml, clearNotifications } from '../../src/system/ui.js';
 import { VFS } from '../../src/system/fs.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudSignOut, cloudUser, cloudGetProfile, cloudSaveBackup, cloudListBackups, cloudRestoreBackup } from '../../src/system/cloud.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudSignOut, cloudUser, cloudGetProfile, cloudSaveBackup, cloudListBackups, cloudRestoreBackup, cloudRegisterDevice, cloudListBusinessMemberships } from '../../src/system/cloud.js';
 
 const SECTIONS = [
   { id: 'system', label: 'System', icon: 'monitor' },
@@ -447,10 +447,17 @@ export const settingsApp = {
         const password = content.querySelector('#nexoraPassword');
         const backupStatus = content.querySelector('#nexoraBackupStatus');
         const setStatus = message => { if (status) status.textContent = message; };
+        const registerDevice = async () => {
+          let deviceKey = localStorage.getItem('rohanos.device.key');
+          if (!deviceKey) { deviceKey = crypto.randomUUID(); localStorage.setItem('rohanos.device.key', deviceKey); }
+          await cloudRegisterDevice(deviceKey, getSettings().deviceName || 'RohanOS device', { platform: navigator.platform || 'web', userAgent: navigator.userAgent });
+        };
         if (!cloudConfigured()) setStatus('Connect Supabase in Developer Studio → Cloud & domains first.');
         else cloudUser().then(async user => {
           if (!user) { setStatus('Not signed in · Sign in or create a Nexora account.'); return; }
           const profile = await cloudGetProfile();
+          try { await registerDevice(); } catch (error) { console.warn('Nexora device registration:', error.message); }
+          const memberships = await cloudListBusinessMemberships().catch(() => []);
           setStatus('Signed in as ' + user.email);
           if (email) email.value = user.email || '';
           if (password) password.hidden = true;
@@ -458,10 +465,10 @@ export const settingsApp = {
           if (create) create.hidden = true;
           if (logout) logout.hidden = false;
           const role = content.querySelector('#nexoraRole');
-          if (role) role.textContent = 'Nexora account · ' + (profile?.role === 'admin' ? 'Administrator' : 'Standard user');
+          if (role) role.textContent = 'Nexora account · ' + (profile?.role === 'admin' ? 'Administrator' : memberships.some(item => item.role === 'manager') ? 'Business manager' : memberships.length ? 'Business member' : 'Standard user');
         }).catch(error => setStatus(error.message));
         login.onclick = async () => {
-          try { login.disabled = true; await cloudSignIn(email.value, password.value); toast('Signed in to Nexora'); renderSection(); }
+          try { login.disabled = true; await cloudSignIn(email.value, password.value); await registerDevice(); toast('Signed in to Nexora'); renderSection(); }
           catch (e) { setStatus(e.message); login.disabled = false; }
         };
         create.onclick = async () => {
