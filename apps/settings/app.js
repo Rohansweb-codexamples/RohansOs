@@ -183,7 +183,7 @@ export const settingsApp = {
           <p class="card-note">Startup apps open a moment after you sign in.</p>
         `)}
         ${card('Installed apps', 'apps', `
-          <div class="app-list">${INSTALLED_APPS.map(([id, name, size]) => `<div class="app-list-row"><span class="app-list-icon tile-${id}">${glyph(id === 'files' ? 'folder' : id === 'settings' ? 'gear' : id === 'browser' ? 'globe' : id === 'notes' ? 'notes' : id === 'terminal' ? 'terminal' : id === 'paint' ? 'paint' : id === 'photos' ? 'photos' : id === 'calculator' ? 'calculator' : id === 'app-store' ? 'store' : id === 'developer-studio' ? 'developer' : 'notepad')}</span><span class="app-list-copy"><b>${name}</b><small>Version 1.0 · ${size}</small></span><button class="btn small" data-open-app="${id}">Open</button></div>`).join('')}</div>
+          <div class="app-list">${INSTALLED_APPS.map(([id, name, size]) => `<div class="app-list-row"><span class="app-list-icon tile-${id}">${glyph(id === 'files' ? 'folder' : id === 'settings' ? 'gear' : id === 'browser' ? 'globe' : id === 'notes' ? 'notes' : id === 'terminal' ? 'terminal' : id === 'paint' ? 'paint' : id === 'photos' ? 'photos' : id === 'calculator' ? 'calculator' : id === 'app-store' ? 'store' : id === 'developer-studio' ? 'developer' : id === 'admin-studio' ? 'shield' : 'notepad')}</span><span class="app-list-copy"><b>${name}</b><small>Version 1.0 · ${size}</small></span><button class="btn small" data-open-app="${id}">Open</button></div>`).join('')}</div>
         `)}`;
     }
 
