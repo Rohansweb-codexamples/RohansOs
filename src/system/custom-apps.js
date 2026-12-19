@@ -39,11 +39,7 @@ export function getInstalledApps() {
     width: 980,
     height: 680,
     render(root) {
-      const files = project.files || {};
-      const html = files.html || '<main><h1>Welcome</h1><p>Your app is ready to build.</p></main>';
-      const css = files.css || '';
-      const js = files.js || '';
-      const doc = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Inter,Arial,sans-serif;margin:0;padding:24px;color:#172b43}'+css.replace(/<\/style/gi,'')+'</style></head><body>'+html.replace(/<script[\s\S]*?<\/script>/gi,'')+'<script>'+js.replace(/<\/script/gi,'')+'<\/script></body></html>';
+      const doc = projectDocument(project);
       root.innerHTML = '<div class="custom-app-host"><iframe title="'+String(project.name).replace(/[&<>"]/g,'')+'" sandbox="allow-scripts" style="width:100%;height:100%;border:0;background:white"></iframe></div>';
       root.querySelector('iframe').srcdoc = doc;
     }
@@ -57,13 +53,13 @@ export function findLocalDomain(host) {
 }
 export function projectDocument(project) {
   const files = project?.files || {};
-  let html = String(files.html || '<main><h1>Welcome</h1></main>').replace(/<script[\\s\\S]*?<\\/script>/gi, '');
-  const css = '<style>body{font-family:Inter,Arial,sans-serif;margin:0;padding:24px;color:#172b43}'+String(files.css || '').replace(/<\\/style/gi,'')+'</style>';
-  const js = '<script>'+String(files.js || '').replace(/<\\/script/gi,'')+'<\\/script>';
-  if (/<html[\\s>]/i.test(html)) {
-    if (/<\\/head>/i.test(html)) html = html.replace(/<\\/head>/i, css + '</head>');
+  let html = String(files.html || '<main><h1>Welcome</h1></main>').replace(/<script[\s\S]*?<\/script>/gi, '');
+  const css = '<style>body{font-family:Inter,Arial,sans-serif;margin:0;padding:24px;color:#172b43}'+String(files.css || '').replace(/<\/style/gi,'')+'</style>';
+  const js = '<script>'+String(files.js || '').replace(/<\/script/gi,'')+'<\/script>';
+  if (/<html[\s>]/i.test(html)) {
+    if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, css + '</head>');
     else html = html.replace(/<html([^>]*)>/i, '<html$1><head>'+css+'</head>');
-    if (/<\\/body>/i.test(html)) html = html.replace(/<\\/body>/i, js + '</body>');
+    if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, js + '</body>');
     else html += js;
     return html;
   }
