@@ -78,7 +78,7 @@ export function glyph(name, cls = '') {
 const APP_GLYPHS = {
   files: 'folder', browser: 'globe', notes: 'notes', calculator: 'calculator',
   settings: 'gear', terminal: 'terminal', paint: 'paint', photos: 'photos',
-  notepad: 'notepad', thispc: 'monitor', recycle: 'recycle', 'app-store': 'store', 'developer-studio': 'developer', developer: 'developer'
+  notepad: 'notepad', thispc: 'monitor', recycle: 'recycle', 'app-store': 'store', 'developer-studio': 'developer', 'admin-studio': 'shield', developer: 'developer'
 };
 
 export function appIcon(appId, extra = '') {
