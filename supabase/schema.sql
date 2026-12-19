@@ -44,6 +44,12 @@ create trigger nexora_auth_user_profile
 after insert on auth.users
 for each row execute procedure public.nexora_create_profile();
 
+-- Create profiles for accounts that existed before this schema was installed.
+insert into public.nexora_profiles (user_id, display_name)
+select id, coalesce(raw_user_meta_data ->> 'display_name', split_part(coalesce(email, phone, 'Nexora user'), '@', 1))
+from auth.users
+on conflict (user_id) do nothing;
+
 alter table public.nexora_profiles enable row level security;
 drop policy if exists "Users can read their own Nexora profile" on public.nexora_profiles;
 create policy "Users can read their own Nexora profile"
