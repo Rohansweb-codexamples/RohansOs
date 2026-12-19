@@ -1,5 +1,5 @@
 import { glyph } from '../../src/system/icons.js';
-import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage } from '../../src/system/cloud.js';
+import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage, cloudListBusinessMemberships, cloudAdminListBusinesses, cloudAdminCreateBusiness, cloudAdminAddBusinessMember, cloudListManagedDevices, cloudManagerUpdateDevice } from '../../src/system/cloud.js';
 import { projectDocument } from '../../src/system/custom-apps.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -14,21 +14,29 @@ export const adminStudioApp = {
           <button class="admin-tab" data-tab="apps">${glyph('apps')}Default apps</button>
           <button class="admin-tab" data-tab="pages">${glyph('globe')}Web pages</button>
           <button class="admin-tab" data-tab="users">${glyph('users')}Accounts</button>
+          <button class="admin-tab" data-tab="businesses">${glyph('building')}Businesses</button>
+          <button class="admin-tab" data-tab="devices">${glyph('monitor')}Devices</button>
           <div class="admin-side-foot">Administrator workspace</div>
         </aside>
         <section class="admin-main"><header class="admin-header"><div><span>NEXORA / ADMIN</span><h1 id="adminTitle">Overview</h1></div><button class="btn small" id="adminRefresh">${glyph('refresh')}Refresh</button></header><div id="adminContent" class="admin-content"><div class="admin-loading">Checking administrator access…</div></div></section>
       </div>`;
     const content = root.querySelector('#adminContent');
-    let tab = 'overview', profile = null;
+    let tab = 'overview', profile = null, memberships = [], isAdmin = false;
     const setError = error => { content.innerHTML = '<div class="admin-error"><b>Could not load this section</b><p>'+esc(error.message || error)+'</p><small>Check that the latest Supabase schema has been run and this Nexora account has the admin role.</small></div>'; };
     async function access() {
       profile = await cloudGetProfile();
-      if (!profile || profile.role !== 'admin') {
-        content.innerHTML = '<div class="admin-denied"><div class="admin-denied-icon">'+glyph('lock')+'</div><h2>Administrator access required</h2><p>Sign in with your Nexora administrator account. New accounts are regular users until an administrator promotes them in Supabase.</p></div>';
+      if (!profile) throw new Error('Sign in with your Nexora account first.');
+      isAdmin = profile.role === 'admin';
+      memberships = await cloudListBusinessMemberships();
+      const isManager = memberships.some(item => item.role === 'manager');
+      if (!isAdmin && !isManager) {
+        content.innerHTML = '<div class="admin-denied"><div class="admin-denied-icon">'+glyph('lock')+'</div><h2>Business manager access required</h2><p>This workspace is for Nexora administrators and approved business managers.</p></div>';
         root.querySelectorAll('[data-tab]').forEach(b => b.disabled = true);
         return false;
       }
-      root.querySelectorAll('[data-tab]').forEach(b => b.disabled = false);
+      root.querySelectorAll('[data-tab]').forEach(b => {
+        b.disabled = (b.dataset.tab === 'businesses' && !isAdmin) || (b.dataset.tab === 'apps' || b.dataset.tab === 'pages' || b.dataset.tab === 'users') && !isAdmin;
+      });
       return true;
     }
     function overview() {
@@ -64,10 +72,40 @@ export const adminStudioApp = {
       const rows=await cloudAdminListProfiles();
       content.innerHTML='<div class="admin-section-head"><div><h2>Nexora accounts</h2><p>Review registered accounts and their access level.</p></div></div><div class="admin-list">'+(rows.map(x=>'<article><div class="admin-list-icon">'+glyph('user')+'</div><div><b>'+esc(x.display_name||'Nexora user')+'</b><small>'+esc(x.user_id)+' · '+esc(x.role)+'</small></div><span class="admin-role">'+esc(x.role)+'</span></article>').join('')||'<p>No accounts yet.</p>')+'</div><p class="admin-note">Promote the first administrator in Supabase using the SQL instruction in the RohanOS README. Admin roles cannot be granted from this public interface.</p>';
     }
+    async function businesses() {
+      if (!isAdmin) throw new Error('Only Nexora administrators can create businesses or assign managers.');
+      const [rows, users] = await Promise.all([cloudAdminListBusinesses(), cloudAdminListProfiles()]);
+      const options = users.map(user => '<option value="'+esc(user.user_id)+'">'+esc(user.display_name || user.user_id)+' · '+esc(user.user_id.slice(0,8))+'</option>').join('');
+      content.innerHTML = '<div class="admin-section-head"><div><h2>Nexora Business accounts</h2><p>Create an organisation and assign its first business manager.</p></div></div><div class="admin-editor"><div class="admin-form-grid"><label>Business name<input id="businessName" placeholder="Example Ltd"></label><label>Business ID<input id="businessSlug" placeholder="example-ltd"></label><label>First manager<select id="businessManager"><option value="">Choose a Nexora user</option>'+options+'</select></label></div><button class="btn primary" id="businessCreate">Create business</button><span id="businessStatus" class="admin-status"></span></div><div class="admin-list">'+(rows.map(item=>'<article><div class="admin-list-icon">'+glyph('building')+'</div><div><b>'+esc(item.name)+'</b><small>'+esc(item.slug)+' · '+(item.nexora_business_members||[]).length+' members</small></div><span class="admin-role">Business</span></article>').join('')||'<p class="admin-note">No business accounts yet.</p>')+'</div>';
+      root.querySelector('#businessCreate').onclick = async () => {
+        const name=root.querySelector('#businessName').value.trim();
+        const slug=root.querySelector('#businessSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-');
+        const manager=root.querySelector('#businessManager').value;
+        const out=root.querySelector('#businessStatus');
+        if(!name||!slug||!manager){out.textContent='Enter a name, business ID and first manager.';return;}
+        try{await cloudAdminCreateBusiness(name,slug,manager);api.toast('Business account created');await businesses();}
+        catch(error){out.textContent=error.message;}
+      };
+    }
+    async function devices() {
+      const rows=await cloudListManagedDevices();
+      const allowed = isAdmin ? rows : rows.filter(item => memberships.some(m => m.role==='manager' && m.business_id===item.business_id));
+      content.innerHTML = '<div class="admin-section-head"><div><h2>Managed devices</h2><p>'+(isAdmin?'All registered Nexora devices.':'Only devices registered to your managed business are shown.')+'</p></div><span class="admin-role">'+allowed.length+' devices</span></div><div class="admin-device-list">'+(allowed.map(item=>'<article class="admin-device-row" data-device="'+esc(item.id)+'"><div class="admin-list-icon">'+glyph('monitor')+'</div><div class="admin-device-info"><b>'+esc(item.device_name)+'</b><small>Account '+esc(item.user_id.slice(0,8))+' · Last seen '+esc(item.last_seen?new Date(item.last_seen).toLocaleString():'Unknown')+'</small></div><select class="device-state"><option value="active" '+(item.status==='active'?'selected':'')+'>Active</option><option value="retired" '+(item.status==='retired'?'selected':'')+'>Retired</option></select><button class="btn small device-save">Save</button></article>').join('')||'<p class="admin-note">No devices have registered to this business yet. Members need to sign in to RohanOS on their devices.</p>')+'</div><p class="admin-note">Managers can rename or retire devices belonging to their own business. They cannot access another organisation or its devices.</p>';
+      root.querySelectorAll('.admin-device-row').forEach(row=>{
+        const item=allowed.find(x=>x.id===row.dataset.device);
+        row.querySelector('.device-save').onclick=async()=>{
+          const button=row.querySelector('.device-save');button.disabled=true;
+          try{await cloudManagerUpdateDevice(item.id,row.querySelector('.admin-device-info b').textContent,row.querySelector('.device-state').value);api.toast('Device updated');await devices();}
+          catch(error){api.toast(error.message);button.disabled=false;}
+        };
+        row.querySelector('.admin-device-info b').contentEditable='true';
+        row.querySelector('.admin-device-info b').title='Select to rename this device';
+      });
+    }
     async function render() {
-      root.querySelector('#adminTitle').textContent=({overview:'Overview',apps:'Default apps',pages:'Web pages',users:'Accounts'})[tab];
+      root.querySelector('#adminTitle').textContent=({overview:'Overview',apps:'Default apps',pages:'Web pages',users:'Accounts',businesses:'Businesses',devices:'Devices'})[tab];
       root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-      try{if(!await access())return;if(tab==='overview')overview();if(tab==='apps')await apps();if(tab==='pages')await pages();if(tab==='users')await users();}catch(e){setError(e);}
+      try{if(!await access())return;if(tab==='overview')overview();if(tab==='apps')await apps();if(tab==='pages')await pages();if(tab==='users')await users();if(tab==='businesses')await businesses();if(tab==='devices')await devices();}catch(e){setError(e);}
     }
     root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
     root.querySelector('#adminRefresh').onclick=render;
