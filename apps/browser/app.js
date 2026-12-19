@@ -105,6 +105,7 @@ export const browserApp = {
           let html = frame.srcdoc;
           const safe = value => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
           html = html.replace('Your ideas.<br>Your apps.<br>Your Nexora.', safe(page.content.heading || page.title));
+          if (page.content.button) html = html.replace('Explore the App Store', safe(page.content.button));
           html = html.replace('Build desktop apps and websites with Nexora Developer Studio. Give your projects their own identity, preview them as you work, and share installable app packages with the community.', safe(page.content.body || ''));
           if (page.title) html = html.replace('<title>Nexora — Make it yours</title>', '<title>' + safe(page.title) + '</title>');
           frame.srcdoc = html;
