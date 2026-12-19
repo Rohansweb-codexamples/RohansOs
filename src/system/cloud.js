@@ -15,7 +15,7 @@ export function cloudConfigured() {
   return /^https:\/\/[\w-]+\.supabase\.co$/.test(config.url) && config.key.length > 20;
 }
 export async function getCloudClient() {
-  if (!cloudConfigured()) throw new Error('Add your Supabase project URL and anon key in Developer Studio settings first.');
+  if (!cloudConfigured()) throw new Error('Add your Supabase Project URL and public anon/publishable key in Developer Studio → Cloud & domains.');
   if (!clientPromise) clientPromise = (async () => {
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
     const config = getCloudConfig();
@@ -25,7 +25,8 @@ export async function getCloudClient() {
 }
 export async function cloudUser() {
   const client = await getCloudClient();
-  const { data } = await client.auth.getUser();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
   return data.user || null;
 }
 export async function cloudSignIn(email, password, create = false) {
@@ -45,15 +46,19 @@ export async function cloudSaveProject(project) {
   const client = await getCloudClient();
   const user = await cloudUser();
   if (!user) throw new Error('Sign in to sync projects across devices.');
+  const id = project.cloudId || crypto.randomUUID();
+  const storagePath = user.id + '/' + id + '/project.json';
+  const bundle = new Blob([JSON.stringify({
+    name: project.name, slug: project.slug, kind: project.kind,
+    files: project.files, published: !!project.published
+  })], { type: 'application/json' });
+  const { error: uploadError } = await client.storage.from('rohanos-projects')
+    .upload(storagePath, bundle, { contentType: 'application/json', upsert: true });
+  if (uploadError) throw uploadError;
   const record = {
-    id: project.cloudId || crypto.randomUUID(),
-    owner_id: user.id,
-    name: project.name,
-    slug: project.slug,
-    kind: project.kind,
-    files: project.files,
-    published: !!project.published,
-    updated_at: new Date().toISOString()
+    id, owner_id: user.id, name: project.name, slug: project.slug,
+    kind: project.kind, files: project.files, storage_path: storagePath,
+    published: !!project.published, updated_at: new Date().toISOString()
   };
   const { data, error } = await client.from('rohanos_projects').upsert(record).select().single();
   if (error) throw error;
