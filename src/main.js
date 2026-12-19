@@ -3,7 +3,7 @@ import { initWindowManager, openApp, openFile } from './system/window-manager.js
 import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
-import { cloudConfigured, cloudAdminListSystemApps } from './system/cloud.js';
+import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice } from './system/cloud.js';
 import { installProject } from './system/custom-apps.js';
 
 applySettings();
@@ -13,6 +13,12 @@ initShell();
 async function launchDesktop() {
   if (cloudConfigured()) {
     try {
+      const user = await cloudUser();
+      if (user) {
+        let deviceKey = localStorage.getItem('rohanos.device.key');
+        if (!deviceKey) { deviceKey = crypto.randomUUID(); localStorage.setItem('rohanos.device.key', deviceKey); }
+        await cloudRegisterDevice(deviceKey, getSettings().deviceName || 'RohanOS device', { platform: navigator.platform || 'web', userAgent: navigator.userAgent });
+      }
       const defaults = await cloudAdminListSystemApps();
       defaults.forEach(item => installProject({
         id: 'system-' + item.id,
