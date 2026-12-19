@@ -197,6 +197,107 @@ using (public.nexora_is_admin()) with check (public.nexora_is_admin());
 grant select on public.nexora_pages to anon, authenticated;
 grant insert, update, delete on public.nexora_pages to authenticated;
 
+-- Business accounts and organisation-scoped device management.
+create table if not exists public.nexora_businesses (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.nexora_business_members (
+  business_id uuid not null references public.nexora_businesses(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'member' check (role in ('manager','member')),
+  added_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (business_id,user_id),
+  unique (user_id)
+);
+create index if not exists nexora_business_members_user on public.nexora_business_members(user_id);
+create table if not exists public.nexora_devices (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  business_id uuid references public.nexora_businesses(id) on delete set null,
+  device_key text not null,
+  device_name text not null default 'RohanOS device',
+  last_seen timestamptz not null default now(),
+  status text not null default 'active' check (status in ('active','retired')),
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique (user_id,device_key)
+);
+create index if not exists nexora_devices_business on public.nexora_devices(business_id,last_seen desc);
+alter table public.nexora_businesses enable row level security;
+alter table public.nexora_business_members enable row level security;
+alter table public.nexora_devices enable row level security;
+drop policy if exists "Business members can view their business" on public.nexora_businesses;
+create policy "Business members can view their business" on public.nexora_businesses
+for select to authenticated using (public.nexora_is_admin() or exists (
+  select 1 from public.nexora_business_members m where m.business_id=id and m.user_id=auth.uid()
+));
+drop policy if exists "Admins manage businesses" on public.nexora_businesses;
+create policy "Admins manage businesses" on public.nexora_businesses
+for all to authenticated using (public.nexora_is_admin()) with check (public.nexora_is_admin());
+drop policy if exists "Members view their business membership" on public.nexora_business_members;
+create policy "Members view their business membership" on public.nexora_business_members
+for select to authenticated using (user_id=auth.uid() or public.nexora_is_admin() or exists (
+  select 1 from public.nexora_business_members manager
+  where manager.business_id=nexora_business_members.business_id and manager.user_id=auth.uid() and manager.role='manager'
+));
+drop policy if exists "Admins manage business memberships" on public.nexora_business_members;
+create policy "Admins manage business memberships" on public.nexora_business_members
+for all to authenticated using (public.nexora_is_admin()) with check (public.nexora_is_admin());
+drop policy if exists "Users and business managers view permitted devices" on public.nexora_devices;
+create policy "Users and business managers view permitted devices" on public.nexora_devices
+for select to authenticated using (
+  user_id=auth.uid() or public.nexora_is_admin() or exists (
+    select 1 from public.nexora_business_members m
+    where m.business_id=nexora_devices.business_id and m.user_id=auth.uid() and m.role='manager'
+  )
+);
+grant select on public.nexora_businesses, public.nexora_business_members, public.nexora_devices to authenticated;
+grant insert,update,delete on public.nexora_businesses, public.nexora_business_members to authenticated;
+
+create or replace function public.nexora_register_device(p_device_key text,p_device_name text,p_metadata jsonb default '{}'::jsonb)
+returns uuid language plpgsql security definer set search_path=public,auth as $
+declare v_user uuid := auth.uid(); v_business uuid; v_id uuid;
+begin
+  if v_user is null then raise exception 'Sign in to register this device'; end if;
+  select business_id into v_business from public.nexora_business_members where user_id=v_user limit 1;
+  insert into public.nexora_devices(user_id,business_id,device_key,device_name,last_seen,status,metadata)
+  values(v_user,v_business,p_device_key,left(coalesce(p_device_name,'RohanOS device'),100),now(),'active',coalesce(p_metadata,'{}'::jsonb))
+  on conflict(user_id,device_key) do update set
+    device_name=excluded.device_name,
+    business_id=excluded.business_id,
+    last_seen=now(),
+    metadata=excluded.metadata
+  returning id into v_id;
+  return v_id;
+end $;
+
+create or replace function public.nexora_manager_update_device(p_device_id uuid,p_device_name text,p_status text)
+returns void language plpgsql security definer set search_path=public,auth as $
+declare v_business uuid;
+begin
+  if p_status not in ('active','retired') then raise exception 'Invalid device status'; end if;
+  select business_id into v_business from public.nexora_devices where id=p_device_id;
+  if v_business is null or not (
+    public.nexora_is_admin() or exists (
+      select 1 from public.nexora_business_members
+      where business_id=v_business and user_id=auth.uid() and role='manager'
+    )
+  ) then raise exception 'You do not manage this device'; end if;
+  update public.nexora_devices set
+    device_name=left(coalesce(nullif(trim(p_device_name),''),device_name),100),
+    status=p_status
+  where id=p_device_id;
+end $;
+revoke all on function public.nexora_register_device(text,text,jsonb) from public;
+revoke all on function public.nexora_manager_update_device(uuid,text,text) from public;
+grant execute on function public.nexora_register_device(text,text,jsonb) to authenticated;
+grant execute on function public.nexora_manager_update_device(uuid,text,text) to authenticated;
+
 -- Private project file storage, scoped to the signed-in user's folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('rohanos-projects', 'rohanos-projects', false, 52428800, array['application/json'])
