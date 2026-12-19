@@ -7,18 +7,20 @@ import { calculatorApp } from '../../apps/calculator/app.js';
 import { terminalApp } from '../../apps/terminal/app.js';
 import { notesApp } from '../../apps/notes/app.js';
 import { settingsApp } from '../../apps/settings/app.js';
+import { appStoreApp } from '../../apps/app-store/app.js';
+import { developerStudioApp } from '../../apps/developer-studio/app.js';
+import { getInstalledApps } from './custom-apps.js';
 
 export const APP_REGISTRY = [
-  filesApp,
-  browserApp,
-  notepadApp,
-  photosApp,
-  paintApp,
-  calculatorApp,
-  terminalApp,
-  notesApp,
-  settingsApp
+  filesApp, browserApp, notepadApp, photosApp, paintApp, calculatorApp,
+  terminalApp, notesApp, settingsApp, appStoreApp, developerStudioApp,
+  ...getInstalledApps()
 ];
+
+document.addEventListener('rohanos:apps', () => {
+  const builtIn = APP_REGISTRY.filter(app => !app.id.startsWith('custom-'));
+  APP_REGISTRY.splice(0, APP_REGISTRY.length, ...builtIn, ...getInstalledApps());
+});
 
 export function appById(id) {
   return APP_REGISTRY.find(app => app.id === id) || null;
