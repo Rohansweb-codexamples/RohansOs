@@ -177,8 +177,25 @@ export const developerStudioApp = {
       if (!active) return;
       const meta = active.metadata || {};
       modal.hidden = false;
-      modal.innerHTML = '<div class="dev-modal-backdrop"></div><div class="dev-modal dev-details-modal"><h2>App identity & appearance</h2><p>Set the details people see in Nexora Browser, the App Store and the installer.</p><label>Display name<input id="metaName" value="' + esc(active.name) + '" maxlength="48"></label><label>Made by<input id="metaCreator" value="' + esc(meta.creator || '') + '" placeholder="Your name or studio"></label><label>Description<input id="metaDescription" value="' + esc(meta.description || '') + '" maxlength="150" placeholder="What does your app do?"></label><div class="dev-meta-grid"><label>Version<input id="metaVersion" value="' + esc(meta.version || '1.0.0') + '" placeholder="1.0.0"></label><label>App icon image URL<input id="metaIcon" value="' + esc(meta.iconUrl || '') + '" placeholder="https://…/icon.png"></label></div><label>Website favicon URL<input id="metaFavicon" value="' + esc(meta.faviconUrl || '') + '" placeholder="https://…/favicon.ico"></label><div class="dev-cloud-note">Use square PNG, SVG or ICO artwork for the app icon. The favicon is used by the website preview and published page.</div><div class="dev-modal-actions"><button class="btn" id="metaCancel">Cancel</button><button class="btn primary" id="metaSave">Save details</button></div></div>';
+      modal.innerHTML = '<div class="dev-modal-backdrop"></div><div class="dev-modal dev-details-modal"><h2>App identity & appearance</h2><p>Set the details people see in Nexora Browser, the App Store and the installer.</p><label>Display name<input id="metaName" value="' + esc(active.name) + '" maxlength="48"></label><label>Made by<input id="metaCreator" value="' + esc(meta.creator || '') + '" placeholder="Your name or studio"></label><label>Description<input id="metaDescription" value="' + esc(meta.description || '') + '" maxlength="150" placeholder="What does your app do?"></label><div class="dev-meta-grid"><label>Version<input id="metaVersion" value="' + esc(meta.version || '1.0.0') + '" placeholder="1.0.0"></label><label>App icon image URL<input id="metaIcon" value="' + esc(meta.iconUrl || '') + '" placeholder="https://…/icon.png"></label><label>Or upload app icon<input id="metaIconFile" type="file" accept="image/*"></label></div><label>Website favicon URL<input id="metaFavicon" value="' + esc(meta.faviconUrl || '') + '" placeholder="https://…/favicon.ico"></label><label>Or upload favicon<input id="metaFaviconFile" type="file" accept="image/*"></label><div class="dev-cloud-note">Use square PNG, SVG or ICO artwork for the app icon. The favicon is used by the website preview and published page.</div><div class="dev-modal-actions"><button class="btn" id="metaCancel">Cancel</button><button class="btn primary" id="metaSave">Save details</button></div></div>';
       const close = () => { modal.hidden = true; };
+      const loadImageFile = (inputId, targetId) => {
+        modal.querySelector('#' + inputId).onchange = event => {
+          const image = event.target.files?.[0];
+          if (!image) return;
+          if (!image.type.startsWith('image/') || image.size > 450000) {
+            api.toast('Choose an image smaller than 450 KB.');
+            event.target.value = '';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => { modal.querySelector('#' + targetId).value = String(reader.result || ''); };
+          reader.onerror = () => api.toast('Could not read that image.');
+          reader.readAsDataURL(image);
+        };
+      };
+      loadImageFile('metaIconFile', 'metaIcon');
+      loadImageFile('metaFaviconFile', 'metaFavicon');
       modal.querySelector('.dev-modal-backdrop').onclick = close;
       modal.querySelector('#metaCancel').onclick = close;
       modal.querySelector('#metaSave').onclick = () => {
