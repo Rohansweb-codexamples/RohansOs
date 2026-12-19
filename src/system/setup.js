@@ -142,12 +142,12 @@ function stepReady() {
     <h1>You're all set, ${draft.userName}</h1>
     <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
     <div class="setup-summary">
-      <div><span>Account</span><b>${draft.userName}</b></div>
+      <div><span>Account</span><b>${draft.accountEmail || draft.userName}</b></div>\n      <div><span>Device use</span><b>${({personal:'Personal',school:'School',business:'Business'})[draft.accountType] || 'Personal'}</b></div>
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
       <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
-      <div><span>Sign-in</span><b>4-digit PIN</b></div>
+      <div><span>Sign-in</span><b>Nexora email and password</b></div>
     </div>`;
 }
 
