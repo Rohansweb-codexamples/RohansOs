@@ -230,7 +230,7 @@ async function authenticateSetupAccount() {
     if (message) message.textContent = accountMessage;
     return false;
   }
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     accountMessage = 'Enter a valid email address.';
     if (message) message.textContent = accountMessage;
     el('#setupEmail')?.focus();
@@ -289,7 +289,7 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), privacy: { ...getSettings().privacy } };
+  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy } };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
