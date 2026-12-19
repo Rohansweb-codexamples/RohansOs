@@ -27,7 +27,12 @@ export const adminStudioApp = {
       profile = await cloudGetProfile();
       if (!profile) throw new Error('Sign in with your Nexora account first.');
       isAdmin = profile.role === 'admin';
-      memberships = await cloudListBusinessMemberships();
+      if (isAdmin) {
+        try { memberships = await cloudListBusinessMemberships(); }
+        catch { memberships = []; }
+      } else {
+        memberships = await cloudListBusinessMemberships();
+      }
       const isManager = memberships.some(item => item.role === 'manager');
       if (!isAdmin && !isManager) {
         content.innerHTML = '<div class="admin-denied"><div class="admin-denied-icon">'+glyph('lock')+'</div><h2>Business manager access required</h2><p>This workspace is for Nexora administrators and approved business managers.</p></div>';
