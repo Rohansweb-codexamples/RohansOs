@@ -148,6 +148,21 @@ export const developerStudioApp = {
         } catch (error) { active.published = false; saveProject(active); api.toast(error.message); }
       };
     }
+    async function pullCloudProjects() {
+      if (!cloudConfigured()) return;
+      try {
+        const rows = await cloudListProjects();
+        const local = getProjects();
+        rows.forEach(row => {
+          const existing = local.find(project => project.cloudId === row.id);
+          const remote = { id: existing?.id || row.id, cloudId: row.id, name: row.name, slug: row.slug, kind: row.kind, files: row.files || {}, published: !!row.published, updatedAt: Date.parse(row.updated_at || '') || Date.now() };
+          if (!existing || (existing.updatedAt || 0) < remote.updatedAt) saveProject(remote);
+        });
+        projects = getProjects();
+        refreshList();
+        if (active) { const latest = projects.find(project => project.id === active.id); if (latest) active = JSON.parse(JSON.stringify(latest)); renderWorkspace(); }
+      } catch (error) { if (!/sign in/i.test(error.message || '')) api.toast('Cloud sync: ' + error.message); }
+    }
     async function cloudSettings() {
       const config = getCloudConfig();
       modal.hidden = false;
@@ -155,8 +170,8 @@ export const developerStudioApp = {
       modal.querySelector('.dev-modal-backdrop').onclick = () => { modal.hidden = true; };
       modal.querySelector('#devClose').onclick = () => { modal.hidden = true; };
       modal.querySelector('#devSaveConfig').onclick = () => { saveCloudConfig(modal.querySelector('#supabaseUrl').value, modal.querySelector('#supabaseKey').value); api.toast('Supabase connection saved'); };
-      modal.querySelector('#devSignIn').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value); api.toast('Signed in'); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devSignUp').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value, true); api.toast('Account created. Check your email if confirmation is enabled.'); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devSignIn').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value); api.toast('Signed in'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devSignUp').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value, true); api.toast('Account created. Check your email if confirmation is enabled.'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
       modal.querySelector('#devAccount').onclick = async () => { try { const user = await cloudUser(); api.toast(user ? 'Signed in as '+user.email : 'Enter your email and password below.'); } catch(e) { api.toast(e.message); } };
       modal.querySelector('#devLogout').onclick = async () => { try { await cloudSignOut(); api.toast('Signed out'); } catch(e) { api.toast(e.message); } };
     }
@@ -167,6 +182,7 @@ export const developerStudioApp = {
     root.querySelector('#devPublish').onclick = publish;
     root.querySelector('#devInstall').onclick = () => { if (!active) return; saveCurrent(); installProject(active); api.toast('Installed on your desktop'); };
     refreshList();
+    pullCloudProjects();
     api.onClose(() => {});
   }
 };
