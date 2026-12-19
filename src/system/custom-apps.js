@@ -1,4 +1,6 @@
 import { glyph } from './icons.js';
+import { VFS } from './fs.js';
+import { cloudUser, cloudGetProfile } from './cloud.js';
 const PROJECTS_KEY = 'rohanos.dev.projects.v1';
 const INSTALLED_KEY = 'rohanos.dev.installed.v1';
 export function getProjects() {
@@ -31,9 +33,34 @@ export function getInstalledApps() {
   return getProjects().filter(project => ids.has(project.id) && project.kind === 'app').map(project => ({
     id: 'custom-' + project.id, projectId: project.id, name: project.name,
     icon: 'custom-' + project.id, width: 980, height: 680,
-    render(root) {
+    render(root, api) {
       root.innerHTML = '<div class="custom-app-host"><iframe title="'+String(project.name).replace(/[&<>"]/g,'')+'" sandbox="allow-scripts" style="width:100%;height:100%;border:0;background:white"></iframe></div>';
-      root.querySelector('iframe').srcdoc = projectDocument(project);
+      const frame = root.querySelector('iframe');
+      frame.srcdoc = projectDocument(project);
+      const permissions = project.metadata?.permissions || {};
+      const handler = async event => {
+        if (event.source !== frame.contentWindow || event.data?.type !== 'nexora-api') return;
+        const { requestId, method, args = {} } = event.data;
+        const reply = (result, error) => frame.contentWindow.postMessage({ type: 'nexora-api-response', requestId, result, error }, '*');
+        try {
+          let result;
+          if (method.startsWith('files.') && permissions.files) {
+            if (method === 'files.list') result = VFS.children(args.parentId || 'root').map(item => ({ id:item.id,name:item.name,type:item.type,kind:item.kind,parentId:item.parentId,updatedAt:item.updatedAt }));
+            else if (method === 'files.read') { const item=VFS.get(args.id); if(!item || item.type!=='file') throw new Error('File not found'); result={id:item.id,name:item.name,kind:item.kind,content:item.content}; }
+            else if (method === 'files.write') { const item=VFS.write(args.id,String(args.content ?? '')); if(!item) throw new Error('File could not be saved'); result={id:item.id,name:item.name,updatedAt:item.updatedAt}; }
+            else if (method === 'files.create') { const item=VFS.create(args.parentId || 'documents',{name:String(args.name || 'New file'),type:args.type==='folder'?'folder':'file',kind:args.kind || 'text',content:String(args.content || '')}); result={id:item.id,name:item.name,type:item.type,parentId:item.parentId}; }
+            else throw new Error('Unknown file method');
+          } else if (method === 'account.getProfile' && permissions.account) {
+            const user = await cloudUser();
+            if (!user) throw new Error('Sign in with your Nexora account first.');
+            const profile = await cloudGetProfile();
+            result = { email:user.email || '', displayName:profile?.display_name || '', role:profile?.role || 'user' };
+          } else throw new Error('This app has not been granted permission for ' + method);
+          reply(result, null);
+        } catch (error) { reply(null, error.message || 'Nexora API request failed'); }
+      };
+      window.addEventListener('message', handler);
+      api?.onClose?.(() => window.removeEventListener('message', handler));
     }
   }));
 }
@@ -49,8 +76,9 @@ export function projectDocument(project) {
   const title = String(project?.name || 'Nexora app').replace(/[&<>"]/g, '');
   const favicon = meta.faviconUrl ? '<link rel="icon" href="'+String(meta.faviconUrl).replace(/["<>]/g,'')+'">' : '';
   const css = '<style>body{font-family:Inter,Arial,sans-serif;margin:0;padding:24px;color:#172b43}'+String(files.css || '').replace(/<\/style/gi,'')+'</style>';
+  const sdk = meta.permissions ? '<script>(()=>{const pending=new Map();let seq=0;const call=(method,args={})=>new Promise((resolve,reject)=>{const requestId=String(++seq);pending.set(requestId,{resolve,reject});parent.postMessage({type:"nexora-api",requestId,method,args},"*")});addEventListener("message",event=>{const data=event.data;if(data?.type!=="nexora-api-response"||!pending.has(data.requestId))return;const task=pending.get(data.requestId);pending.delete(data.requestId);data.error?task.reject(new Error(data.error)):task.resolve(data.result)});const api={};if(meta.permissions.files)api.files={list:(parentId="root")=>call("files.list",{parentId}),read:id=>call("files.read",{id}),write:(id,content)=>call("files.write",{id,content}),create:(options={})=>call("files.create",options)};if(meta.permissions.account)api.account={getProfile:()=>call("account.getProfile")};window.Nexora=api})()<\/script>' : '';
   const js = '<script>'+String(files.js || '').replace(/<\/script/gi,'')+'<\/script>';
-  const headBits = '<title>'+title+'</title>'+favicon;
+  const headBits = '<title>'+title+'</title>'+favicon+sdk;
   if (/<html[\s>]/i.test(html)) {
     if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, headBits + css + '</head>');
     else html = html.replace(/<html([^>]*)>/i, '<html$1><head>'+headBits+css+'</head>');
