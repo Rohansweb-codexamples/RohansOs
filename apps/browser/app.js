@@ -1,6 +1,9 @@
 import { glyph } from '../../src/system/icons.js';
+import { findLocalDomain, projectDocument } from '../../src/system/custom-apps.js';
+import { cloudConfigured, cloudResolveDomain } from '../../src/system/cloud.js';
 
 const SHORTCUTS = [
+  { label: 'RohanOS Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
   { label: "Rohan's Web", url: 'https://www.rohansweb.co.uk', glyph: 'globe', tone: 'blue' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org', glyph: 'globe', tone: 'slate' },
   { label: 'GitHub', url: 'https://github.com', glyph: 'terminal', tone: 'dark' },
@@ -63,11 +66,11 @@ export const browserApp = {
     function normalize(value) {
       const text = value.trim();
       if (!text) return null;
+      if (/^rohanos:\/\//i.test(text)) return text;
       if (/^https?:\/\//i.test(text)) return text;
       if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(text)) return 'https://' + text;
       return 'https://duckduckgo.com/?q=' + encodeURIComponent(text);
     }
-
     function updateNav() {
       back.disabled = index <= 0;
       forward.disabled = index >= history.length - 1;
@@ -81,22 +84,37 @@ export const browserApp = {
       updateNav();
     }
 
-    function go(value, push = true) {
+    async function go(value, push = true) {
       const target = normalize(value);
       if (!target) return;
+      if (target.startsWith('rohanos://app/')) {
+        window.RohanOS?.openApp(target.slice('rohanos://app/'.length).split(/[?#]/)[0]);
+        status.textContent = 'Opening RohanOS app';
+        return;
+      }
       home.hidden = true;
       frame.hidden = false;
-      frame.src = target;
       url.value = target;
-      status.textContent = 'Loading ' + target.replace(/^https?:\/\//, '') + '…';
-      if (push) {
-        history = history.slice(0, index + 1);
-        history.push(target);
-        index = history.length - 1;
+      if (target === 'https://rohanos.nex' || target === 'rohanos.nex') {
+        frame.srcdoc = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font:16px Inter,Arial;color:#eaf4ff;background:radial-gradient(circle at 80% 10%,#2b69a5,#071b35 55%,#061326);min-height:100vh}.wrap{max-width:900px;margin:auto;padding:70px 28px}.tag{color:#83caff;font-size:12px;letter-spacing:.18em;font-weight:800}h1{font-size:clamp(42px,8vw,76px);letter-spacing:-.06em;margin:18px 0}p{color:#b6cce3;line-height:1.7;max-width:620px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:36px}.card{padding:24px;border:1px solid #ffffff28;border-radius:22px;background:#ffffff12;backdrop-filter:blur(20px)}a{display:inline-block;margin-top:14px;color:#fff;background:#3178e8;text-decoration:none;padding:11px 16px;border-radius:11px;font-weight:700}</style></head><body><main class="wrap"><span class="tag">THE ROHANOS PLATFORM</span><h1>Make it yours.</h1><p>Welcome to RohanOS.nex — the home of apps, websites and tools built for your desktop. Create something new, publish it to your own RohanOS address, and install it as an app.</p><section class="cards"><article class="card"><h2>Developer Studio</h2><p>Build websites and desktop apps with HTML, CSS and JavaScript. Preview and publish your work.</p><a href="rohanos://app/developer-studio">Open Developer Studio</a></article><article class="card"><h2>App Store</h2><p>Discover apps for your RohanOS desktop and install the ones you like.</p><a href="rohanos://app/app-store">Explore the App Store</a></article></section></main><script>document.addEventListener("click",e=>{const a=e.target.closest("a[href^=\"rohanos://\"]");if(a){e.preventDefault();parent.postMessage(a.getAttribute("href"),"*")}})</script></body></html>';
+        status.textContent = 'RohanOS.nex · Developer portal';
+      } else {
+        let project = null;
+        try {
+          const hostname = new URL(target).hostname;
+          project = findLocalDomain(hostname);
+          if (!project && hostname.endsWith('.rohanos.nex') && cloudConfigured()) project = await cloudResolveDomain(hostname);
+        } catch { /* external URL */ }
+        if (project) { frame.srcdoc = projectDocument(project); status.textContent = project.name + ' · RohanOS.nex'; }
+        else { frame.src = target; status.textContent = 'Loading ' + target.replace(/^https?:\/\//, '') + '…'; }
       }
+      if (push) { history = history.slice(0, index + 1); history.push(target); index = history.length - 1; }
       updateNav();
     }
-
+    window.addEventListener('message', event => {
+      if (event.source !== frame.contentWindow || typeof event.data !== 'string' || !event.data.startsWith('rohanos://app/')) return;
+      go(event.data, false);
+    });
     frame.addEventListener('load', () => {
       if (!frame.hidden) status.textContent = 'Loaded ' + url.value.replace(/^https?:\/\//, '');
     });
