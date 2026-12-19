@@ -29,6 +29,8 @@ export const browserApp = {
           <button class="tool-btn" id="browserForward" aria-label="Forward">${glyph('arrowRight')}</button>
           <button class="tool-btn" id="browserReload" aria-label="Reload">${glyph('refresh')}</button>
           <button class="tool-btn" id="browserHomeBtn" aria-label="Home">${glyph('home')}</button>
+          <button class="tool-btn" id="browserOpenTab" aria-label="Open in browser tab" title="Open site in a full browser tab">${glyph('external-link')}</button>
+          <button class="tool-btn" id="browserSettingsBtn" aria-label="Browser settings" title="Browser settings">${glyph('settings')}</button>
           <form class="browser-address" id="browserForm">
             <span class="address-lock">${glyph('lock')}</span>
             <input id="browserUrl" placeholder="Search or enter web address" autocomplete="off" spellcheck="false" aria-label="Address bar">
@@ -52,6 +54,7 @@ export const browserApp = {
             <p class="browser-note">Some websites refuse to load inside another page. If a site stays blank, open it in a new browser tab instead.</p>
           </div>
           <iframe id="browserFrame" title="Web page" sandbox="allow-forms allow-scripts allow-popups" hidden></iframe>
+          <section class="browser-settings" id="browserSettings" hidden><header><div><small>NEXORA BROWSER</small><h2>Browser settings</h2></div><button class="tool-btn" id="browserSettingsClose" aria-label="Close settings">${glyph('close')}</button></header><nav class="browser-settings-tabs"><button data-browser-tab="general" class="active">General</button><button data-browser-tab="privacy">Cookies & privacy</button><button data-browser-tab="extensions">Extensions</button></nav><div id="browserSettingsBody" class="browser-settings-body"></div></section>
         </div>
         <div class="statusbar"><span id="browserStatus">Ready</span><span class="status-right">Nexora Browser · Safe browsing on</span></div>
       </div>`;
@@ -63,13 +66,63 @@ export const browserApp = {
     const back = root.querySelector('#browserBack');
     const forward = root.querySelector('#browserForward');
 
+    const settingsPanel = root.querySelector('#browserSettings');
+    const settingsBody = root.querySelector('#browserSettingsBody');
+    const BROWSER_KEY = 'rohanos.browser.settings.v1';
+    const browserDefaults = { theme: 'ocean', searchEngine: 'duckduckgo', shortcuts: true, extensions: { quickLinks: true, themePacks: true, privacyCentre: true } };
+    let browserPrefs = (() => { try { return { ...browserDefaults, ...JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}'), extensions: { ...browserDefaults.extensions, ...(JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}').extensions || {}) } }; } catch { return structuredClone(browserDefaults); } })();
+    const saveBrowserPrefs = () => { localStorage.setItem(BROWSER_KEY, JSON.stringify(browserPrefs)); applyBrowserPrefs(); };
+    function applyBrowserPrefs() {
+      root.querySelector('.browser').dataset.browserTheme = browserPrefs.theme;
+      root.querySelector('.browser-shortcuts').hidden = !browserPrefs.shortcuts || !browserPrefs.extensions.quickLinks;
+    }
+    function renderBrowserSettings(tab = 'general') {
+      root.querySelectorAll('[data-browser-tab]').forEach(button => button.classList.toggle('active', button.dataset.browserTab === tab));
+      if (tab === 'general') {
+        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option><option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option></select></label><label>Search engine<select id="browserSearchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
+        settingsBody.querySelector('#browserTheme').value = browserPrefs.theme;
+        settingsBody.querySelector('#browserSearchEngine').value = browserPrefs.searchEngine;
+        settingsBody.querySelector('#browserShortcuts').checked = browserPrefs.shortcuts;
+        settingsBody.querySelector('#browserTheme').onchange = event => { browserPrefs.theme = event.target.value; saveBrowserPrefs(); };
+        settingsBody.querySelector('#browserSearchEngine').onchange = event => { browserPrefs.searchEngine = event.target.value; saveBrowserPrefs(); };
+        settingsBody.querySelector('#browserShortcuts').onchange = event => { browserPrefs.shortcuts = event.target.checked; saveBrowserPrefs(); };
+        settingsBody.querySelector('#browserOpenCurrent').onclick = openCurrentInTab;
+      } else if (tab === 'privacy') {
+        const cookies = document.cookie.split(';').map(item => item.trim()).filter(Boolean);
+        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Cookie controls</h3><p>Cookies for external websites are managed by Chrome. Nexora Browser keeps external pages sandboxed for security, so it cannot read or delete another website\'s cookies from inside this window.</p><div class="browser-cookie-summary"><b>'+cookies.length+'</b><span>Readable cookies for the RohanOS website only</span></div><button class="btn" id="browserClearCookies">Clear readable RohanOS cookies</button><a class="browser-help-link" href="https://support.google.com/chrome/answer/95647?hl=en-GB" target="_blank" rel="noopener">How to manage cookies in Chrome</a></div><div class="browser-setting-card"><h3>Privacy extension</h3><p>Manage the Nexora privacy-centre extension from the Extensions tab. For full site-specific cookie controls, open a site in a regular Chrome tab.</p><button class="btn" id="browserOpenCookieHelp">Open Chrome cookie help</button></div>';
+        settingsBody.querySelector('#browserClearCookies').onclick = () => {
+          document.cookie.split(';').forEach(item => { const name = item.split('=')[0].trim(); if (name) document.cookie = name+'=; Max-Age=0; path=/; SameSite=Lax'; });
+          renderBrowserSettings('privacy');
+        };
+        settingsBody.querySelector('#browserOpenCookieHelp').onclick = () => window.open('https://support.google.com/chrome/answer/95647?hl=en-GB','_blank','noopener');
+      } else {
+        const extensions = [
+          { key: 'quickLinks', name: 'Quick Links', description: 'Show your pinned websites on the new-tab page.' },
+          { key: 'themePacks', name: 'Theme Packs', description: 'Unlock the full set of Nexora Browser colour themes.' },
+          { key: 'privacyCentre', name: 'Privacy Centre', description: 'Show cookie information and privacy shortcuts.' }
+        ];
+        settingsBody.innerHTML = '<div class="browser-extension-list">'+extensions.map(item => '<article><div class="browser-extension-icon">'+glyph('puzzle')+'</div><div><b>'+item.name+'</b><p>'+item.description+'</p><small>Nexora extension · Built-in</small></div><label class="browser-extension-toggle"><input type="checkbox" data-extension="'+item.key+'" '+(browserPrefs.extensions[item.key]?'checked':'')+'> Enabled</label></article>').join('')+'</div><p class="browser-extension-note">These are trusted Nexora Browser extensions for the start page and browser settings. Chrome Web Store extensions and arbitrary third-party scripts are not supported by this embedded browser.</p>';
+        settingsBody.querySelectorAll('[data-extension]').forEach(input => input.onchange = () => { browserPrefs.extensions[input.dataset.extension] = input.checked; saveBrowserPrefs(); if (input.dataset.extension === 'quickLinks') renderBrowserSettings('extensions'); });
+      }
+    }
+    function openCurrentInTab() {
+      const target = url.value.trim();
+      if (!target || !/^https?:\/\//i.test(target)) { status.textContent = 'Open a website first'; return; }
+      window.open(target, '_blank', 'noopener');
+    }
+    root.querySelector('#browserSettingsBtn').onclick = () => { settingsPanel.hidden = false; renderBrowserSettings('general'); };
+    root.querySelector('#browserSettingsClose').onclick = () => { settingsPanel.hidden = true; };
+    root.querySelectorAll('[data-browser-tab]').forEach(button => button.onclick = () => renderBrowserSettings(button.dataset.browserTab));
+    root.querySelector('#browserOpenTab').onclick = openCurrentInTab;
+    applyBrowserPrefs();
+
     function normalize(value) {
       const text = value.trim();
       if (!text) return null;
       if (/^rohanos:\/\//i.test(text)) return text;
       if (/^https?:\/\//i.test(text)) return text;
       if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(text)) return 'https://' + text;
-      return 'https://duckduckgo.com/?q=' + encodeURIComponent(text);
+      const engines = { duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.duckduckgo) + encodeURIComponent(text);
     }
     function updateNav() {
       back.disabled = index <= 0;
@@ -78,6 +131,7 @@ export const browserApp = {
 
     function showHome() {
       frame.hidden = true;
+      settingsPanel.hidden = true;
       home.hidden = false;
       url.value = '';
       status.textContent = 'New tab';
