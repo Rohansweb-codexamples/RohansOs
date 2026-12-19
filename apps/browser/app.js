@@ -3,7 +3,7 @@ import { findLocalDomain, projectDocument } from '../../src/system/custom-apps.j
 import { cloudConfigured, cloudResolveDomain } from '../../src/system/cloud.js';
 
 const SHORTCUTS = [
-  { label: 'RohanOS Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
+  { label: 'Nexora Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
   { label: "Rohan's Web", url: 'https://www.rohansweb.co.uk', glyph: 'globe', tone: 'blue' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org', glyph: 'globe', tone: 'slate' },
   { label: 'GitHub', url: 'https://github.com', glyph: 'terminal', tone: 'dark' },
@@ -14,7 +14,7 @@ const SHORTCUTS = [
 
 export const browserApp = {
   id: 'browser',
-  name: 'Rohan Browser',
+  name: 'Nexora Browser',
   icon: 'browser',
   width: 980,
   height: 660,
@@ -53,7 +53,7 @@ export const browserApp = {
           </div>
           <iframe id="browserFrame" title="Web page" sandbox="allow-forms allow-scripts allow-popups" hidden></iframe>
         </div>
-        <div class="statusbar"><span id="browserStatus">Ready</span><span class="status-right">Rohan Browser · Safe browsing on</span></div>
+        <div class="statusbar"><span id="browserStatus">Ready</span><span class="status-right">Nexora Browser · Safe browsing on</span></div>
       </div>`;
 
     const frame = root.querySelector('#browserFrame');
