@@ -322,18 +322,23 @@ function renderDesktopIcons() {
   if (!container) return;
   const fixed = [
     { id: 'root', name: 'This PC', art: appIcon('thispc') },
-    { id: 'recycle', name: 'Recycle Bin', art: appIcon('recycle') }
+    { id: 'recycle', name: 'Recycle Bin', art: appIcon('recycle') },
+    { id: 'app-store', name: 'App Store', art: appIcon('app-store'), app: true },
+    { id: 'developer-studio', name: 'Developer Studio', art: appIcon('developer-studio'), app: true }
   ];
+  const installed = APP_REGISTRY.filter(app => app.id.startsWith('custom-')).map(app => ({ id: app.id, name: app.name, art: appIcon('developer'), app: true }));
   const items = VFS.children('desktop').map(item => ({ id: item.id, name: item.name, art: fileGlyph(item), file: item }));
-  container.innerHTML = [...fixed, ...items].map(entry => `<button class="desktop-icon" data-desktop-id="${entry.id}" title="${escapeHtml(entry.name)}">${entry.art}<span class="desktop-icon-label">${escapeHtml(entry.name)}</span></button>`).join('');
+  container.innerHTML = [...fixed, ...installed, ...items].map(entry => `<button class="desktop-icon" data-desktop-id="${entry.id}" data-app-icon="${entry.app ? '1' : '0'}" title="${escapeHtml(entry.name)}">${entry.art}<span class="desktop-icon-label">${escapeHtml(entry.name)}</span></button>`).join('');
   container.querySelectorAll('[data-desktop-id]').forEach(button => {
     const id = button.dataset.desktopId;
+    const isApp = button.dataset.appIcon === '1';
     button.onclick = event => {
       event.stopPropagation();
       container.querySelectorAll('.desktop-icon').forEach(other => other.classList.toggle('selected', other === button));
     };
     button.ondblclick = () => {
-      if (id === 'root') openApp('files', { folderId: 'root' });
+      if (isApp) openApp(id);
+      else if (id === 'root') openApp('files', { folderId: 'root' });
       else if (id === 'recycle') openApp('files', { folderId: 'recycle' });
       else openFile(id);
     };
@@ -341,22 +346,16 @@ function renderDesktopIcons() {
       event.preventDefault();
       event.stopPropagation();
       const item = VFS.get(id);
-      const options = [{ label: 'Open', icon: 'open', action: () => (id === 'root' ? openApp('files', { folderId: 'root' }) : id === 'recycle' ? openApp('files', { folderId: 'recycle' }) : openFile(id)) }];
+      const options = [{ label: 'Open', icon: 'open', action: () => (isApp ? openApp(id) : id === 'root' ? openApp('files', { folderId: 'root' }) : id === 'recycle' ? openApp('files', { folderId: 'recycle' }) : openFile(id)) }];
       if (item && !item.system) {
         options.push({ separator: true });
-        options.push({
-          label: 'Rename', icon: 'rename', action: async () => {
-            const name = await promptDialog({ title: 'Rename', label: 'Name', value: item.name });
-            if (name !== null) VFS.rename(id, name);
-          }
-        });
+        options.push({ label: 'Rename', icon: 'rename', action: async () => { const name = await promptDialog({ title: 'Rename', label: 'Name', value: item.name }); if (name !== null) VFS.rename(id, name); } });
         options.push({ label: 'Delete', icon: 'trash', danger: true, action: () => { VFS.trash(id); toast(`Moved ${item.name} to the Recycle Bin`); } });
       }
       showContextMenu(event.clientX, event.clientY, options);
     };
   });
 }
-
 function desktopMenu(event) {
   if (event.target.closest('.desktop-icon, .os-window, .taskbar, .start-menu, .quick-panel, .notification-center, .search-overlay, .widget-panel, .task-view, .context-menu, .modal-layer')) return;
   event.preventDefault();
@@ -588,6 +587,7 @@ export function initShell() {
     }
   });
 
+  document.addEventListener('rohanos:apps', () => { renderDesktopIcons(); renderStart(); });
   subscribeWindows(list => renderTaskbarWindows(list));
   subscribeFs(() => {
     renderDesktopIcons();
