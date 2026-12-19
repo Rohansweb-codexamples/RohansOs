@@ -228,6 +228,16 @@ create table if not exists public.nexora_devices (
   unique (user_id,device_key)
 );
 create index if not exists nexora_devices_business on public.nexora_devices(business_id,last_seen desc);
+create or replace function public.nexora_is_business_manager(p_business_id uuid)
+returns boolean language sql stable security definer set search_path=public,auth as $
+  select exists (
+    select 1 from public.nexora_business_members
+    where business_id=p_business_id and user_id=auth.uid() and role='manager'
+  );
+$;
+revoke all on function public.nexora_is_business_manager(uuid) from public;
+grant execute on function public.nexora_is_business_manager(uuid) to authenticated;
+
 alter table public.nexora_businesses enable row level security;
 alter table public.nexora_business_members enable row level security;
 alter table public.nexora_devices enable row level security;
@@ -241,10 +251,7 @@ create policy "Admins manage businesses" on public.nexora_businesses
 for all to authenticated using (public.nexora_is_admin()) with check (public.nexora_is_admin());
 drop policy if exists "Members view their business membership" on public.nexora_business_members;
 create policy "Members view their business membership" on public.nexora_business_members
-for select to authenticated using (user_id=auth.uid() or public.nexora_is_admin() or exists (
-  select 1 from public.nexora_business_members manager
-  where manager.business_id=nexora_business_members.business_id and manager.user_id=auth.uid() and manager.role='manager'
-));
+for select to authenticated using (user_id=auth.uid() or public.nexora_is_admin() or public.nexora_is_business_manager(business_id));
 drop policy if exists "Admins manage business memberships" on public.nexora_business_members;
 create policy "Admins manage business memberships" on public.nexora_business_members
 for all to authenticated using (public.nexora_is_admin()) with check (public.nexora_is_admin());
