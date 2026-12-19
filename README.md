@@ -48,13 +48,13 @@ Your PIN can be changed later in **Settings › Accounts**. All settings, files 
 - `apps/<app>/app.js` — each app in its own folder
 
 
-## App Store, Developer Studio and RohanOS.nex
+## Nexora, App Store and Developer Studio
 
 RohanOS now includes:
 - **App Store** — discover apps, install/uninstall them, or open a downloaded `.nexapp` package through a two-step setup wizard.
-- **Developer Studio** — create desktop apps and websites with HTML, CSS and JavaScript, live previews, app icon and favicon settings, creator/publisher details, versioning, local saving and publishing. Export desktop apps as `.nexapp` packages.
+- **Developer Studio** — create desktop apps and websites with HTML, CSS and JavaScript, live previews, uploadable app icons and favicons, creator/publisher details, versioning, local saving and publishing. Export desktop apps as `.nexapp` packages.
 - **Desktop integration** — installed custom apps appear in Start and as desktop shortcuts.
-- **RohanOS.nex** — open `rohanos.nex` in Nexora Browser for the built-in developer portal. Published projects receive an internal address such as `my-site.rohanos.nex`. These are RohanOS in-browser addresses, not public DNS domains.
+- **Nexora portal** — open `rohanos.nex` in Nexora Browser for the redesigned creator portal. Published projects receive an internal address such as `my-site.rohanos.nex`. These are RohanOS in-browser addresses, not public DNS domains.
 - **Supabase cloud storage** — projects and domain mappings can sync between devices after you connect your own Supabase project and sign in.
 
 ### Connect Supabase
@@ -63,8 +63,8 @@ Supabase is the cloud backend for Nexora Developer Studio. The app uses **Authen
 
 1. Create a Supabase project.
 2. Open the Supabase SQL Editor and run `supabase/schema.sql`.
-3. In RohanOS, open **Developer Studio → Cloud & domains**.
-4. The Supabase Project URL and public publishable key for this project are preconfigured in `src/system/cloud.js`.
+3. In RohanOS, open **Developer Studio → Cloud & domains** to create your Nexora account or sign in.
+4. The Supabase Project URL and public publishable key for this project are preconfigured in `src/system/cloud.js`. Run the current SQL file after these updates so the app metadata column and private Storage bucket are created.
 5. Create an account or sign in. Never use the Supabase service-role key in the browser.
 
 Until Supabase is connected, projects are saved locally in the browser. Real public domains (for example, custom .com or .co.uk domains) need a separate public hosting and DNS setup; the initial `.rohanos.nex` address system works inside Nexora Browser.
