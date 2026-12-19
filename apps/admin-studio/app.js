@@ -40,7 +40,12 @@ export const adminStudioApp = {
       return true;
     }
     function overview() {
-      content.innerHTML = '<div class="admin-welcome"><span>WELCOME BACK</span><h2>Manage the Nexora experience.</h2><p>Create the apps that come with RohanOS, customise public pages and manage Nexora accounts.</p></div><div class="admin-stat-grid"><article><b>Default apps</b><strong id="adminAppCount">—</strong><small>System catalogue</small></article><article><b>Nexora accounts</b><strong id="adminUserCount">—</strong><small>Registered profiles</small></article><article><b>Custom pages</b><strong id="adminPageCount">—</strong><small>Website content</small></article></div><p class="admin-note">Changes saved here are stored in Supabase and shared across RohanOS installations.</p>';
+      if (!isAdmin) {
+        content.innerHTML = '<div class="admin-welcome"><span>BUSINESS WORKSPACE</span><h2>Manage your organisation\'s devices.</h2><p>Your device view is restricted to the business accounts assigned to you. Other organisations remain private.</p></div><div class="admin-stat-grid"><article><b>Managed devices</b><strong id="managerDeviceCount">—</strong><small>Your business only</small></article><article><b>Business role</b><strong>Manager</strong><small>Organisation access</small></article><article><b>Access scope</b><strong>Private</strong><small>Supabase enforced</small></article></div><p class="admin-note">Open Devices to rename a device or mark it as retired.</p>';
+        cloudListManagedDevices().then(rows=>{const count=root.querySelector('#managerDeviceCount');if(count)count.textContent=rows.filter(item=>memberships.some(m=>m.role==='manager'&&m.business_id===item.business_id)).length;}).catch(()=>{});
+        return;
+      }
+      content.innerHTML = '<div class="admin-welcome"><span>WELCOME BACK</span><h2>Manage the Nexora experience.</h2><p>Create the apps that come with RohanOS, customise public pages and manage Nexora accounts and businesses.</p></div><div class="admin-stat-grid"><article><b>Default apps</b><strong id="adminAppCount">—</strong><small>System catalogue</small></article><article><b>Nexora accounts</b><strong id="adminUserCount">—</strong><small>Registered profiles</small></article><article><b>Custom pages</b><strong id="adminPageCount">—</strong><small>Website content</small></article></div><p class="admin-note">Changes saved here are stored in Supabase and shared across RohanOS installations.</p>';
       Promise.all([cloudAdminListSystemApps(),cloudAdminListProfiles()]).then(([apps,users])=>{const a=root.querySelector('#adminAppCount'),u=root.querySelector('#adminUserCount');if(a)a.textContent=apps.length;if(u)u.textContent=users.length;}).catch(()=>{});
     }
     async function apps() {
