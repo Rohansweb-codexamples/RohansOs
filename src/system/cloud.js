@@ -23,8 +23,8 @@ export async function getCloudClient() {
   return clientPromise;
 }
 export async function cloudUser() {
-  const client = await getCloudClient(); const { data, error } = await client.auth.getUser();
-  if (error) throw error; return data.user || null;
+  const client = await getCloudClient(); const { data, error } = await client.auth.getSession();
+  if (error) throw error; return data.session?.user || null;
 }
 export async function cloudSignIn(email, password, create = false) {
   const client = await getCloudClient();
