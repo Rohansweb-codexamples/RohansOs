@@ -11,7 +11,7 @@ Open `index.html` directly, or serve the repository root (the Base44 sandbox ser
 
 1. The setup wizard asks for region, keyboard, network status, your name, a device name, a 4-digit PIN, privacy choices and the appearance (theme, accent colour, wallpaper).
 2. Setup finishes with a short boot sequence and the lock screen.
-3. Click or press any key, enter your PIN (the default from setup is `1234`) and the desktop opens.
+3. Click or press any key, sign in with your Nexora account, or choose the device PIN to continue offline (the setup default is `1234`).
 
 Your PIN can be changed later in **Settings › Accounts**. All settings, files and notes are stored in this browser's `localStorage`.
 
@@ -26,6 +26,7 @@ Your PIN can be changed later in **Settings › Accounts**. All settings, files 
 - **Sticky Notes** — colour-coded notes saved locally.
 - **Nexora Browser** — address bar, shortcuts and an embedded web view (some sites block embedding).
 - **Settings** — System, Personalisation, Apps, Accounts, Time & language, Accessibility, Privacy & security, Windows Update and About.
+- **Nexora Admin Studio** — administrator-only tools for default apps, portal pages and account administration.
 
 ## Shell features
 
@@ -91,7 +92,7 @@ where user_id = (
 ```
 
 4. Sign out and sign back in to RohanOS. Open **Nexora Admin Studio** from Start.
-5. Create a default app or edit the Nexora portal home page. Published default apps appear in the Nexora App Store for signed-in users.
+5. Create a default app or edit the Nexora portal home page. Published default apps are synced and installed on signed-in RohanOS devices, and also appear in the Nexora App Store.
 
 The SQL schema uses Supabase Row Level Security. Keep the service-role key private; RohanOS only uses the public publishable key. Account passwords are handled by Supabase Auth and are not stored in RohanOS local storage.
 
