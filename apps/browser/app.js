@@ -75,11 +75,13 @@ export const browserApp = {
     function applyBrowserPrefs() {
       root.querySelector('.browser').dataset.browserTheme = browserPrefs.theme;
       root.querySelector('.browser-shortcuts').hidden = !browserPrefs.shortcuts || !browserPrefs.extensions.quickLinks;
+      const privacyTab = root.querySelector('[data-browser-tab="privacy"]'); if (privacyTab) privacyTab.hidden = !browserPrefs.extensions.privacyCentre;
     }
     function renderBrowserSettings(tab = 'general') {
+      if (tab === 'privacy' && !browserPrefs.extensions.privacyCentre) tab = 'general';
       root.querySelectorAll('[data-browser-tab]').forEach(button => button.classList.toggle('active', button.dataset.browserTab === tab));
       if (tab === 'general') {
-        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option><option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option></select></label><label>Search engine<select id="browserSearchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
+        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option>'+(browserPrefs.extensions.themePacks?'<option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option>':'')+'</select></label><label>Search engine<select id="browserSearchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
         settingsBody.querySelector('#browserTheme').value = browserPrefs.theme;
         settingsBody.querySelector('#browserSearchEngine').value = browserPrefs.searchEngine;
         settingsBody.querySelector('#browserShortcuts').checked = browserPrefs.shortcuts;
@@ -102,7 +104,8 @@ export const browserApp = {
           { key: 'privacyCentre', name: 'Privacy Centre', description: 'Show cookie information and privacy shortcuts.' }
         ];
         settingsBody.innerHTML = '<div class="browser-extension-list">'+extensions.map(item => '<article><div class="browser-extension-icon">'+glyph('puzzle')+'</div><div><b>'+item.name+'</b><p>'+item.description+'</p><small>Nexora extension · Built-in</small></div><label class="browser-extension-toggle"><input type="checkbox" data-extension="'+item.key+'" '+(browserPrefs.extensions[item.key]?'checked':'')+'> Enabled</label></article>').join('')+'</div><p class="browser-extension-note">These are trusted Nexora Browser extensions for the start page and browser settings. Chrome Web Store extensions and arbitrary third-party scripts are not supported by this embedded browser.</p>';
-        settingsBody.querySelectorAll('[data-extension]').forEach(input => input.onchange = () => { browserPrefs.extensions[input.dataset.extension] = input.checked; saveBrowserPrefs(); if (input.dataset.extension === 'quickLinks') renderBrowserSettings('extensions'); });
+        settingsBody.querySelectorAll('[data-extension]').forEach(input => input.onchange = () => { browserPrefs.extensions[input.dataset.extension] = input.checked; saveBrowserPrefs(); if (input.dataset.extension === 'themePacks' && !input.checked && ['light','sunset','forest'].includes(browserPrefs.theme)) { browserPrefs.theme = 'ocean'; saveBrowserPrefs(); }
+          if (input.dataset.extension === 'quickLinks' || input.dataset.extension === 'themePacks' || input.dataset.extension === 'privacyCentre') renderBrowserSettings('extensions'); });
       }
     }
     function openCurrentInTab() {
