@@ -1,0 +1,196 @@
+/* RohanOS · Ember redesign
+   A calmer, more spacious system-wide visual layer. Keeps existing DOM and behaviour. */
+:root {
+  --accent:#ff9257;
+  --accent-rgb:255,146,87;
+  --avatar:#ffb16e;
+  --radius:18px;
+  --glass:rgba(28,22,31,.72);
+  --glass-strong:rgba(29,23,32,.94);
+  --window-bg:rgba(31,25,35,.94);
+  --window-body:rgba(18,17,25,.82);
+  --border:rgba(255,190,145,.16);
+  --border-strong:rgba(255,190,145,.27);
+  --active:rgba(255,146,87,.18);
+  --hover:rgba(255,255,255,.075);
+  --shadow:0 24px 80px rgba(20,9,18,.34),inset 0 1px rgba(255,255,255,.07);
+}
+:root.theme-light {
+  --glass:rgba(255,249,244,.82);
+  --glass-strong:rgba(255,250,246,.97);
+  --window-bg:rgba(255,250,246,.97);
+  --window-body:rgba(255,255,255,.88);
+  --border:rgba(120,69,43,.12);
+  --border-strong:rgba(120,69,43,.2);
+  --active:rgba(239,112,57,.12);
+  --hover:rgba(120,69,43,.06);
+  --shadow:0 24px 70px rgba(91,47,26,.17),inset 0 1px rgba(255,255,255,.9);
+}
+body { letter-spacing:-.01em; }
+button { transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease; }
+:root[data-wallpaper="bloom"] .wallpaper-art {
+  background:
+    radial-gradient(ellipse at 78% 20%,rgba(255,195,126,.95),transparent 31%),
+    radial-gradient(ellipse at 24% 82%,rgba(255,111,91,.62),transparent 36%),
+    radial-gradient(ellipse at 52% 50%,rgba(143,61,85,.55),transparent 60%),
+    linear-gradient(135deg,#211b31 0%,#6c334b 48%,#e66f4d 100%);
+}
+:root[data-wallpaper="bloom"] .wallpaper-art::before {
+  background:radial-gradient(closest-side at 72% 34%,rgba(255,225,177,.5),transparent 70%),radial-gradient(closest-side at 35% 70%,rgba(255,121,91,.34),transparent 72%);
+}
+.wallpaper-vignette { background:radial-gradient(ellipse at 50% 42%,transparent 35%,rgba(23,10,22,.34) 100%); }
+
+/* Floating, compact taskbar */
+.taskbar {
+  left:50%; right:auto; bottom:12px; transform:translateX(-50%);
+  width:max-content; max-width:calc(100vw - 24px); height:58px;
+  padding:0 10px; gap:8px; border:1px solid rgba(255,210,178,.2);
+  border-radius:20px; background:rgba(31,24,34,.76);
+  box-shadow:0 14px 44px rgba(15,8,16,.28),inset 0 1px rgba(255,255,255,.1);
+}
+:root.theme-light .taskbar { background:rgba(255,250,246,.82); border-color:rgba(255,255,255,.8); }
+.taskbar-left { display:none; }
+.taskbar-center { position:static; left:auto; transform:none; max-width:none; gap:5px; }
+.taskbar-tray { margin-left:4px; padding-left:8px; border-left:1px solid var(--border); }
+.taskbar-btn,.tray-btn { height:42px; min-width:42px; border-radius:13px; }
+.taskbar-btn.start-button { background:linear-gradient(145deg,#ffb56e,#ff704f); box-shadow:0 5px 16px rgba(255,112,72,.24); }
+.taskbar-btn.start-button .rohan-mark i { background:linear-gradient(145deg,#fff4e8,#fff); }
+.search-pill { width:124px; border-radius:13px; background:rgba(255,255,255,.07); }
+.tray-clock { min-width:68px; }
+.taskbar-btn.active { background:var(--active); }
+@media(max-width:620px) {
+  .taskbar { bottom:7px; height:54px; padding:0 6px; gap:3px; }
+  .search-pill { width:42px; justify-content:center; padding:0; }
+  .search-pill-text { display:none; }
+  .taskbar-tray { padding-left:4px; margin-left:1px; }
+  .tray-status { display:none; }
+  .tray-clock { min-width:58px; padding:0 5px; }
+}
+
+/* Launcher and system panels */
+.start-menu {
+  width:min(720px,calc(100vw - 24px));
+  border-radius:24px; bottom:82px; padding:4px;
+  border-color:var(--border-strong);
+}
+.launcher-brand { padding:20px 24px 2px; }
+.start-search { height:48px; border-radius:15px; margin:16px 22px 0; }
+.start-scroll { padding:20px 22px 12px; }
+.app-tile { border-radius:16px; min-height:88px; }
+.app-tile:hover { transform:translateY(-2px); }
+.start-user { border-radius:0 0 20px 20px; }
+.quick-panel,.notification-center,.widget-panel,.task-view {
+  border-radius:22px; border-color:var(--border-strong);
+  bottom:82px; right:14px;
+}
+.search-card { border-radius:22px; }
+.context-menu,.power-menu { border-radius:14px; }
+
+/* Windows feel like focused workspaces rather than dense panels */
+.os-window { border-radius:18px; border-color:var(--border-strong); }
+.window-titlebar { height:46px; padding-left:16px; }
+.window-body { background:var(--window-body); }
+.win-btn { width:44px; }
+.os-window.active { box-shadow:0 30px 90px rgba(12,7,14,.34),0 0 0 1px rgba(var(--accent-rgb),.16),inset 0 1px rgba(255,255,255,.1); }
+@media(max-width:720px) {
+  .os-window { border-radius:15px; }
+  .window-titlebar { height:44px; }
+}
+
+/* First-run setup: compact top progress, generous central content */
+.setup-screen {
+  display:flex; flex-direction:column; overflow:auto;
+  color:#fff7f1;
+  background:
+    radial-gradient(ellipse at 85% 5%,rgba(255,174,111,.48),transparent 35%),
+    radial-gradient(ellipse at 6% 95%,rgba(178,70,86,.42),transparent 38%),
+    linear-gradient(135deg,#211a2d 0%,#4a2a3c 48%,#7e3d42 100%);
+}
+.setup-rail {
+  flex:0 0 auto; min-height:78px; height:auto;
+  display:grid; grid-template-columns:auto minmax(0,1fr);
+  align-items:center; gap:28px;
+  padding:14px clamp(18px,4vw,56px);
+  border-right:0; border-bottom:1px solid rgba(255,220,194,.15);
+  background:rgba(20,15,27,.18); backdrop-filter:blur(26px);
+}
+.setup-brand { font-size:17px; white-space:nowrap; }
+.setup-rail-copy,.setup-rail-foot { display:none; }
+.setup-steps {
+  display:flex; align-items:center; justify-content:flex-end;
+  gap:7px; flex-wrap:wrap; margin:0; padding:0;
+}
+.setup-step { gap:7px; font-size:10px; color:rgba(255,239,226,.54); white-space:nowrap; }
+.setup-step-num { width:25px; height:25px; border-color:rgba(255,225,205,.32); }
+.setup-step.active .setup-step-num { background:linear-gradient(135deg,#ffc17e,#ff704f); border-color:#ffc17e; color:#351d2c; box-shadow:0 5px 18px rgba(255,128,79,.24); }
+.setup-step.done .setup-step-num { background:#a75a50; border-color:#f0a17c; }
+.setup-main {
+  width:min(100%,1040px); max-width:1040px; min-height:0; flex:1;
+  padding:clamp(20px,4vh,42px) clamp(20px,5vw,72px) 24px;
+}
+.setup-top { font-size:10px; color:#ffc08c; letter-spacing:1.4px; }
+.setup-top-note { color:rgba(255,237,223,.6); }
+.setup-content {
+  justify-content:center; padding:clamp(18px,4vh,42px) 0;
+  max-width:850px; width:100%; margin:0 auto;
+}
+.setup-content h1 { font-size:clamp(32px,4.4vw,54px); letter-spacing:-2px; line-height:1.02; max-width:760px; }
+.setup-lead { font-size:14px; line-height:1.75; color:rgba(255,239,229,.76); max-width:650px; }
+.setup-art { width:64px; height:64px; border-radius:20px; margin-bottom:18px; background:linear-gradient(145deg,rgba(255,188,125,.28),rgba(255,111,79,.1)); border-color:rgba(255,220,190,.28); }
+.setup-art .glyph { color:#ffd0a6; }
+.setup-points { gap:9px; }
+.setup-points li { font-size:13px; color:rgba(255,245,238,.88); }
+.setup-points li span { border-radius:12px; background:rgba(255,255,255,.075); border-color:rgba(255,255,255,.12); }
+.setup-points .glyph { color:#ffc08c; }
+.setup-fields { max-width:720px; gap:16px; }
+.setup-fields label { font-size:12px; gap:8px; }
+.setup-fields input,.setup-fields select {
+  height:48px; border-radius:13px; padding:0 14px;
+  border-color:rgba(255,220,198,.24); background:rgba(20,14,27,.3);
+}
+.setup-fields select option { background:#302033; }
+.setup-hint { color:rgba(255,235,222,.64); font-size:11px; }
+.setup-network,.setup-toggle,.setup-summary div,.setup-business-enrol {
+  border-radius:16px; border-color:rgba(255,220,198,.18); background:rgba(255,255,255,.065);
+}
+.setup-use-grid { max-width:720px; gap:16px; }
+.setup-use-card { min-height:170px; border-radius:20px; padding:22px; background:rgba(255,255,255,.065); border-color:rgba(255,225,205,.18); }
+.setup-use-card.selected { border-color:#ffbd8c; background:rgba(255,148,91,.16); box-shadow:0 0 0 3px rgba(255,148,91,.08); }
+.setup-use-art { border-radius:16px; background:linear-gradient(145deg,#ffb66e,#ff704f); }
+.setup-use-art.business { background:linear-gradient(145deg,#a78bfa,#6c63ce); }
+.setup-theme-grid { max-width:720px; }
+.setup-wallpaper-grid { max-width:760px; gap:12px; }
+.setup-actions {
+  max-width:850px; width:100%; margin:0 auto;
+  padding-top:18px; border-top-color:rgba(255,220,198,.16);
+}
+.setup-actions .btn { height:46px; min-width:112px; border-radius:14px; }
+.setup-actions .btn.primary { background:linear-gradient(135deg,#ffc17e,#ff704f); color:#351d2c; box-shadow:0 8px 24px rgba(255,112,79,.2); }
+#setupBack { background:rgba(255,255,255,.07); }
+@media(max-width:860px) {
+  .setup-rail { display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:13px 18px 10px; }
+  .setup-brand { justify-content:center; }
+  .setup-steps { justify-content:center; gap:5px; }
+  .setup-step { gap:0; }
+  .setup-step span:last-child { display:none; }
+  .setup-main { min-height:0; padding:18px 20px 22px; }
+  .setup-content { padding:20px 0; }
+  .setup-content h1 { font-size:clamp(29px,7vw,40px); }
+}
+@media(max-width:520px) {
+  .setup-steps { gap:4px; }
+  .setup-step-num { width:23px; height:23px; }
+  .setup-wallpaper-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .setup-theme-grid { grid-template-columns:1fr 1fr; }
+  .setup-actions .btn { min-width:96px; padding:0 16px; }
+}
+
+/* Remove excess visual noise in shared app chrome */
+.app-menubar { gap:4px; padding:7px 12px; }
+.menu-btn { border-radius:9px; padding:7px 10px; }
+.explorer-toolbar { padding:10px 12px; gap:9px; }
+.explorer-main { grid-template-columns:180px minmax(0,1fr); }
+.explorer-sidebar { padding:14px 10px; }
+.side-item { border-radius:10px; padding:9px 10px; }
+.explorer-content { padding:16px; }
+.statusbar { padding:7px 14px; }
