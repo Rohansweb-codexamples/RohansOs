@@ -123,7 +123,7 @@ export function applySettings() {
   root.classList.toggle('high-contrast', state.highContrast);
   root.classList.toggle('cursor-large', state.cursorLarge);
   root.classList.toggle('night-light-on', !!state.nightLight);
-  root.classList.toggle('no-desktop-icons', !state.showDesktopIcons);
+  root.classList.remove('no-desktop-icons');
   root.style.setProperty('--accent', state.accent);
   root.style.setProperty('--accent-rgb', hexToRgb(state.accent));
   root.style.setProperty('--brightness', String(state.brightness / 100));
