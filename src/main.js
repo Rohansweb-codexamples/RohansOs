@@ -32,7 +32,7 @@ function launchDesktop() {
     );
 
     const defaults = await cloudAdminListSystemApps();
-    defaults.forEach(item => {
+    defaults.filter(item => item.enabled !== false).forEach(item => {
       installProject({
         id: 'system-' + item.id,
         name: item.name,
