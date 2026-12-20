@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f47721"><title>Nexora — Work together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/nexora-workspace.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="nexora.html"><span class="brand-mark">N</span><span>NEXORA</span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <button class="nav-item active" data-view="home"><span>⌂</span>Home</button>
+    <button class="nav-item" data-view="files"><span>▤</span>My files</button>
+    <button class="nav-item" data-view="business"><span>▦</span>Business Hub</button>
+    <div class="workspace-label">CREATE</div>
+    <button class="nav-item" data-create="document"><span class="nav-icon doc">D</span>Document</button>
+    <button class="nav-item" data-create="presentation"><span class="nav-icon slide">P</span>Presentation</button>
+    <button class="nav-item" data-create="app"><span class="nav-icon app">A</span>Nexora App</button>
+    <div class="sidebar-bottom"><a href="account.html">Manage account</a><a href="index.html">RohanOS desktop</a></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="crumb">NEXORA /</span> <b id="viewName">Home</b></div><div class="top-actions"><span id="accountLabel">Not signed in</span><button id="signOut" class="quiet" hidden>Sign out</button><a href="account.html" class="avatar-link" title="Manage account">N</a></div></header>
+    <section id="authPanel" class="auth-panel">
+      <div class="auth-art"><div class="auth-orb">N</div><small>YOUR WORK, CONNECTED</small><h1>Everything you need to make great things.</h1><p>Documents, presentations, apps and shared business files. All in one Nexora workspace.</p></div>
+      <form id="authForm" class="auth-card"><span class="eyebrow">NEXORA ACCOUNT</span><h2>Welcome back</h2><p>Sign in to open your cloud workspace.</p><label>Email address<input id="authEmail" type="email" required autocomplete="username" placeholder="you@example.com"></label><label>Password<input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="Your password"></label><label id="authNameLabel" hidden>Your name<input id="authName" autocomplete="name" placeholder="Your name"></label><button class="primary" id="authSubmit">Sign in</button><button type="button" id="authMode" class="text-button">Create a Nexora account</button><p id="authMessage" class="message"></p></form>
+    </section>
+    <section id="workspace" hidden>
+      <div id="homeView" class="view">
+        <div class="welcome"><div><span class="eyebrow">YOUR NEXORA WORKSPACE</span><h1>Good to see you.</h1><p>Pick up where you left off, or start something new.</p></div><button class="primary" data-create="document">＋ New document</button></div>
+        <div class="create-grid">
+          <button data-create="document" class="create-card doc-card"><span>D</span><b>Blank document</b><small>Write notes, letters and reports</small></button>
+          <button data-create="presentation" class="create-card slide-card"><span>P</span><b>Presentation</b><small>Build slides for your next idea</small></button>
+          <button data-create="app" class="create-card app-card"><span>A</span><b>Nexora App</b><small>Create a browser app with code</small></button>
+          <button data-view="business" class="create-card hub-card"><span>▦</span><b>Business Hub</b><small>Shared files and team workspaces</small></button>
+        </div>
+        <div class="section-heading"><div><h2>Recent work</h2><p>Your cloud documents, presentations and apps.</p></div><button class="quiet" data-view="files">Browse files</button></div>
+        <div id="recentItems" class="item-grid"></div>
+      </div>
+      <div id="filesView" class="view" hidden><div class="page-heading"><div><span class="eyebrow">YOUR CLOUD STORAGE</span><h1>My files</h1><p>Upload and access your files from any device.</p></div><label class="upload-button">＋ Upload files<input id="personalUpload" type="file" multiple hidden></label></div><div id="personalFiles" class="file-list"></div></div>
+      <div id="businessView" class="view" hidden><div class="page-heading"><div><span class="eyebrow">SHARED WORKSPACE</span><h1>Business Hub</h1><p>A shared place for your organisation's files, documents and presentations.</p></div></div><div id="businessPicker" class="business-picker"></div><div id="businessContent" hidden><div class="hub-banner"><div><small>BUSINESS WORKSPACE</small><h2 id="businessTitle">Your business</h2><p>Work together on shared files and resources.</p></div><label class="upload-button">＋ Upload to hub<input id="businessUpload" type="file" multiple hidden></label></div><div class="hub-tabs"><button class="selected" data-hub-tab="work">Shared work</button><button data-hub-tab="files">Files</button></div><div id="businessWork" class="item-grid"></div><div id="businessFiles" class="file-list" hidden></div></div></div>
+      <div id="editorView" class="view" hidden><div class="editor-top"><button id="backToHome" class="quiet">← Workspace</button><div class="editor-actions"><span id="saveStatus">Saved in Nexora</span><button id="saveWork" class="primary">Save</button></div></div><div id="editorMount"></div></div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="src/nexora-workspace.js"></script>
+</body></html>
