@@ -128,7 +128,9 @@ export function applySettings() {
   root.style.setProperty('--accent-rgb', hexToRgb(state.accent));
   root.style.setProperty('--brightness', String(state.brightness / 100));
   root.style.setProperty('--ui-zoom', String(state.textScale / 100));
-  root.style.setProperty('--avatar', state.avatarColor);\n  const businessPolicy = (() => { try { return JSON.parse(localStorage.getItem('rohanos.business.policy') || 'null'); } catch { return null; } })();\n  document.querySelectorAll('.wallpaper-art').forEach(layer => { layer.style.backgroundImage = businessPolicy?.wallpaper_url ? `linear-gradient(120deg,#07162acc,#07162a55),url(\"${String(businessPolicy.wallpaper_url).replace(/[\"\\\\]/g, '')}\")` : ''; });
+  root.style.setProperty('--avatar', state.avatarColor);
+  const businessPolicy = (() => { try { return JSON.parse(localStorage.getItem('rohanos.business.policy') || 'null'); } catch { return null; } })();
+  document.querySelectorAll('.wallpaper-art').forEach(layer => { layer.style.backgroundImage = businessPolicy?.wallpaper_url ? `linear-gradient(120deg,#07162acc,#07162a55),url(\"${String(businessPolicy.wallpaper_url).replace(/[\"\\\\]/g, '')}\")` : ''; });
   document.querySelectorAll('.launcher-brand').forEach(brand => {
     const mark = brand.querySelector('.rohan-mark');
     let logo = brand.querySelector('.company-brand-logo');
