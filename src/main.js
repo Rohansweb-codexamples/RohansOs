@@ -32,7 +32,11 @@ function launchDesktop() {
     );
 
     const policy = await cloudGetCurrentDevicePolicy(deviceKey);
-    try { if (policy) localStorage.setItem('rohanos.business.policy', JSON.stringify(policy)); else localStorage.removeItem('rohanos.business.policy'); } catch {}\n    applySettings();\n    const defaults = await cloudAdminListSystemApps();\n    const allowedAppIds = policy?.allowed_apps || null;\n    defaults.filter(item => item.enabled !== false && (!allowedAppIds || allowedAppIds.includes(item.id))).forEach(item => {
+    try { if (policy) localStorage.setItem('rohanos.business.policy', JSON.stringify(policy)); else localStorage.removeItem('rohanos.business.policy'); } catch {}
+    applySettings();
+    const defaults = await cloudAdminListSystemApps();
+    const allowedAppIds = policy?.allowed_apps || null;
+    defaults.filter(item => item.enabled !== false && (!allowedAppIds || allowedAppIds.includes(item.id))).forEach(item => {
       installProject({
         id: 'system-' + item.id,
         name: item.name,
