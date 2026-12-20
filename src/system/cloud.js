@@ -415,7 +415,7 @@ export async function cloudUploadWorkspaceFile(file, businessId = null) {
   if (file.size > 50 * 1024 * 1024) throw new Error('Files must be 50 MB or smaller.');
   const safeName = file.name.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0,120) || 'upload';
   const root = businessId || user.id;
-  const path = root + '/files/' + user.id + '/' + crypto.randomUUID() + '-' + safeName;
+  const path = root + '/files/' + crypto.randomUUID() + '-' + safeName;
   const { error } = await client.storage.from('nexora-workspace-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
   if (error) throw error;
   return { name: file.name, path, size: file.size, type: file.type, created_at: new Date().toISOString() };
