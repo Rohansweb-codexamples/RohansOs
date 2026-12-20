@@ -9,8 +9,9 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const STEPS = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'use', label: 'Personal or business' },
-  { id: 'region', label: 'Region' },
-  { id: 'network', label: 'Network' },
+  { id: 'region', label: 'Country' },
+  { id: 'keyboard', label: 'Keyboard' },
+  { id: 'network', label: 'Connection' },
   { id: 'account', label: 'Account' },
   { id: 'nexora', label: 'Nexora' },
   { id: 'privacy', label: 'Privacy' },
@@ -107,11 +108,18 @@ function stepRegion() {
     <p class="setup-lead">Choose the country and keyboard layout RohanOS should use for dates, numbers and typing.</p>
     <div class="setup-fields">
       <label>Country or region<select id="setupRegion">${REGIONS.map(([code, label]) => `<option value="${code}"${draft.region === code ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
-      <label>Keyboard layout<select id="setupKeyboard">${KEYBOARDS.map(name => `<option${draft.keyboard === name ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
     </div>
-    <div class="setup-hint">You can change both later in Settings › Time & language.</div>`;
+    <div class="setup-hint">You can change this later in Settings.</div>`;
 }
 
+function stepKeyboard() {
+  return `
+    <span class="setup-kicker">TYPING PREFERENCES</span>
+    <h1>Choose your keyboard</h1>
+    <p class="setup-lead">Select the keyboard layout that matches the keys on your physical keyboard.</p>
+    <div class="setup-fields"><label>Keyboard layout<select id="setupKeyboard">${KEYBOARDS.map(name => `<option${draft.keyboard === name ? ' selected' : ''}>${name}</option>`).join('')}</select></label></div>
+    <div class="setup-network" style="margin-top:20px"><span class="setup-network-dot online"></span><div><b>${draft.keyboard} keyboard</b><small>You can change this later in Settings → Time & language.</small></div></div>`;
+}
 function stepNetwork() {
   const online = navigator.onLine;
   return `
@@ -228,17 +236,23 @@ function stepReady() {
     </div>`;
 }
 
-const STEP_VIEWS = [stepWelcome, stepUse, stepRegion, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
+const STEP_VIEWS = [stepWelcome, stepUse, stepRegion, stepKeyboard, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
 
 function renderSetup() {
   const screen = el('#setupScreen');
   if (!screen) return;
   screen.hidden = false;
-  el('#setupStepLabel').textContent = `STEP ${step + 1} OF ${STEPS.length}`;
+  el('#setupStepLabel').textContent = '';
   el('#setupContent').innerHTML = STEP_VIEWS[step]();
   el('#setupBack').disabled = step === 0;
   el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
-  el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
+  const setupIcons = ['apps','home','globe','keyboard','wifi','user','cloud','shield','palette','check'];
+  if (!el('#setupContent .setup-art')) {
+    const art = document.createElement('div');
+    art.className = 'setup-art setup-step-art';
+    art.innerHTML = glyph(setupIcons[step] || 'apps');
+    el('#setupContent').prepend(art);
+  }
 
   screen.querySelectorAll('[data-setup-use]').forEach(button => {
     button.onclick = () => {
@@ -399,7 +413,7 @@ export function startSetup(onDesktop) {
   const back = el('#setupBack');
   next.onclick = () => {
     if (!capture(true)) return;
-    if (step === 5 && draft.accountType === 'business' && !draft.businessEnrolled) {
+    if (STEPS[step]?.id === 'nexora' && draft.accountType === 'business' && !draft.businessEnrolled) {
       const status = el('#setupBusinessStatus');
       if (status) status.textContent = 'Business setup requires successful enrolment by a company manager before you can continue.';
       return;
