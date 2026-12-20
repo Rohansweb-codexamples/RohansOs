@@ -65,12 +65,16 @@ export async function cloudResolveDomain(domain) {
   if (error) throw error; return data?.rohanos_projects || null;
 }
 
+function nexoraRedirectUrl(page) {
+  return new URL('/RohansOs/' + page, 'https://home.rohansweb.co.uk').toString();
+}
+
 export async function cloudSignUp(email, password, displayName = '') {
   const client = await getCloudClient();
   const { data, error } = await client.auth.signUp({
     email: String(email).trim().toLowerCase(),
     password,
-    options: { data: { display_name: String(displayName || '').trim() }, emailRedirectTo: location.origin + '/email-verified.html' }
+    options: { data: { display_name: String(displayName || '').trim() }, emailRedirectTo: nexoraRedirectUrl('email-verified.html') }
   });
   if (error) throw error;
   return data;
@@ -285,6 +289,6 @@ export async function cloudResendVerification(email) {
 }
 export async function cloudSendPasswordReset(email) {
   const client = await getCloudClient();
-  const { error } = await client.auth.resetPasswordForEmail(String(email).trim().toLowerCase(), { redirectTo: location.origin + '/account.html?reset=1' });
+  const { error } = await client.auth.resetPasswordForEmail(String(email).trim().toLowerCase(), { redirectTo: nexoraRedirectUrl('account.html?reset=1') });
   if (error) throw error;
 }
