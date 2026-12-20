@@ -875,3 +875,13 @@ kbd {
   .quick-grid { grid-template-columns: 1fr 1fr; }
   .modal-actions { flex-wrap: wrap; }
 }
+
+/* RohanOS identity — its own launcher and warm Ember theme */
+.rohan-mark{width:23px;height:23px;display:grid;place-items:center;position:relative;border-radius:8px;background:linear-gradient(145deg,#ffb56e,#ff654f);box-shadow:0 4px 14px rgba(255,112,72,.3);flex:none}
+.rohan-mark::before{content:"R";font-family:Inter,Arial,sans-serif;font-weight:900;font-size:16px;line-height:1;color:#fff;letter-spacing:-.08em}
+.rohan-mark i{display:none}
+.start-button .rohan-mark{width:27px;height:27px;border-radius:9px}
+.start-button:hover .rohan-mark{transform:rotate(-7deg) scale(1.06);transition:transform .18s ease}
+:root[data-wallpaper="ember"] .wallpaper-art{background:radial-gradient(ellipse at 76% 24%,rgba(255,207,135,.9),transparent 28%),radial-gradient(ellipse at 18% 82%,rgba(255,104,74,.68),transparent 38%),radial-gradient(ellipse at 55% 65%,rgba(171,61,65,.5),transparent 42%),linear-gradient(135deg,#211a35 0%,#733d55 38%,#d66a48 70%,#ffb56b 100%)}
+:root[data-wallpaper="ember"] .wallpaper-art::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 35%,rgba(255,229,180,.32),transparent 20%),radial-gradient(circle at 70% 65%,rgba(255,112,65,.3),transparent 24%),radial-gradient(circle at 52% 10%,rgba(255,255,255,.16),transparent 30%);filter:blur(34px);animation:ember-drift 18s ease-in-out infinite alternate}
+@keyframes ember-drift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
