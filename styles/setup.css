@@ -291,3 +291,17 @@
 .setup-step.done .setup-step-num{background:#9b544a;border-color:#ff9b70}
 .setup-fields input:focus,.setup-fields select:focus{border-color:#ffb56e;box-shadow:0 0 0 3px rgba(255,139,79,.2)}
 .setup-actions .btn.primary{background:linear-gradient(135deg,#ffb56e,#ff654f);border-color:transparent;color:#fff}
+
+/* Personal and Business workspace chooser */
+.setup-use-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 14px}
+.setup-use-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:190px;padding:20px;text-align:left;border:1px solid rgba(255,255,255,.17);border-radius:20px;background:rgba(255,255,255,.075);color:inherit;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.setup-use-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.12)}
+.setup-use-card.selected{border:2px solid #ffad79;background:rgba(255,151,99,.15);box-shadow:0 0 0 3px rgba(255,151,99,.1),0 12px 30px rgba(0,0,0,.12)}
+.setup-use-art{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#ffb56e,#ff654f);color:white}
+.setup-use-art svg{width:24px;height:24px}
+.setup-use-art.business{background:linear-gradient(145deg,#7f8cff,#5864d8)}
+.setup-use-card>b{font-size:17px}
+.setup-use-card>small{font-size:12px;line-height:1.55;opacity:.76}
+.setup-use-check{position:absolute;right:14px;top:14px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#ffad79;color:#302033;opacity:0;transform:scale(.7);transition:.16s}
+.setup-use-card.selected .setup-use-check{opacity:1;transform:scale(1)}
+@media(max-width:620px){.setup-use-grid{grid-template-columns:1fr}.setup-use-card{min-height:145px}}
