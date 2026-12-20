@@ -274,3 +274,10 @@
 .nexora-account-status{font-size:12px;color:#647894;margin-bottom:12px;overflow-wrap:anywhere}
 .nexora-auth-field{display:grid;gap:6px;font-size:12px;font-weight:650;color:#405674;margin:10px 0}
 .nexora-auth-field input{width:100%;box-sizing:border-box}
+
+.setup-nexora-box{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid rgba(255,255,255,.22);border-radius:18px;background:rgba(255,255,255,.1);margin:18px 0}
+.setup-nexora-mark{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:15px;background:linear-gradient(145deg,#ffb56e,#ff654f);color:white;font-size:25px;font-weight:900;box-shadow:0 8px 24px rgba(255,112,72,.25)}
+.setup-nexora-box>div:last-child{display:grid;gap:5px}.setup-nexora-box b{font-size:13px}.setup-nexora-box small{font-size:11px;line-height:1.5;opacity:.76}
+.setup-nexora-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.setup-nexora-status{font-size:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;min-height:38px}
+.setup-nexora-actions .btn.primary{background:linear-gradient(135deg,#ff9c53,#ff654f);border-color:transparent;color:#fff}
