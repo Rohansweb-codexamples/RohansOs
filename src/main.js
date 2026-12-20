@@ -32,22 +32,29 @@ function launchDesktop() {
     );
 
     const defaults = await cloudAdminListSystemApps();
-    defaults.forEach(item => installProject({
-      id: 'system-' + item.id,
-      name: item.name,
-      slug: item.id,
-      kind: 'app',
-      files: item.package || {},
-      metadata: {
-        creator: 'Nexora',
-        description: item.description,
-        iconUrl: item.icon_url || '',
-        permissions: item.package?.permissions || {}
-      },
-      published: true,
-      systemDefault: true,
-      updatedAt: Date.now()
-    }));
+    defaults.forEach(item => {
+      installProject({
+        id: 'system-' + item.id,
+        name: item.name,
+        slug: item.id,
+        kind: 'app',
+        files: item.package || {},
+        metadata: {
+          creator: 'Nexora',
+          description: item.description,
+          iconUrl: item.icon_url || '',
+          permissions: item.package?.permissions || {},
+          defaultFor: item.package?.default_for || ''
+        },
+        published: true,
+        systemDefault: true,
+        updatedAt: Date.now()
+      });
+      const category = item.package?.default_for;
+      if (category === 'text' || category === 'image') {
+        updateSettings({ defaultApps: { ...getSettings().defaultApps, [category]: 'custom-system-' + item.id } });
+      }
+    });
   }).catch(error => {
     console.info('Nexora background sync is not available yet:', error.message);
   });
