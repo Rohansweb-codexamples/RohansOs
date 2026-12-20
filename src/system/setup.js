@@ -58,10 +58,10 @@ function capture(validate = true) {
 
 function stepWelcome() {
   return `
-    <div class="setup-art">${'<span class="windows-mark big"><i></i><i></i><i></i><i></i></span>'}</div>
-    <span class="setup-kicker">ROHANOS DEVICE SETUP</span>
+    <div class="setup-art">${'<span class="rohan-mark big"><i></i><i></i><i></i><i></i></span>'}</div>
+    <span class="setup-kicker">ROHANOS FIRST-RUN SETUP</span>
     <h1>Welcome to RohanOS</h1>
-    <p class="setup-lead">Your new Windows-style desktop, with blue glass, real folders and files, and a full set of settings. Let's get it ready in a few quick steps.</p>
+    <p class="setup-lead">Your own desktop environment, with Nexora apps, personal files and a look you can make your own. Let's get RohanOS ready.</p>
     <ul class="setup-points">
       <li><span>${glyph('folder')}</span>Files, folders, Notepad and a working Recycle Bin</li>
       <li><span>${glyph('apps')}</span>Apps, Terminal, Paint, Photos and a browser</li>
@@ -109,7 +109,7 @@ function stepAccount() {
     </div>
     <div class="setup-fields">
       <label>Create a 4-digit PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
-      <div class="setup-pin-note"><b>You'll use this to sign in.</b><small>This is a demo desktop, so the PIN is stored in this browser only.</small></div>
+      <div class="setup-pin-note"><b>You'll use this to sign in.</b><small>Your device PIN is stored on this RohanOS installation.</small></div>
     </div>
     <div class="setup-field-error" id="setupPinError"></div>`;
 }
@@ -157,7 +157,7 @@ function stepReady() {
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
       <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
-      <div><span>Sign-in</span><b>4-digit PIN</b></div>
+      <div><span>Sign-in</span><b>RohanOS PIN</b></div>
     </div>`;
 }
 
