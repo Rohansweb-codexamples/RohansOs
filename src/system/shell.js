@@ -17,7 +17,6 @@ const SETTINGS_PAGES = [
   ['time', 'Time & language'],
   ['accessibility', 'Accessibility'],
   ['privacy', 'Privacy & security'],
-  ['update', 'Windows Update'],
   ['about', 'About']
 ];
 
