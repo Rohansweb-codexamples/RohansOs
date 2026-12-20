@@ -215,7 +215,12 @@ function renderSetup() {
   el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
   el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
 
-  screen.querySelectorAll('[data-setup-use]').forEach(button => {\n    button.onclick = () => {\n      draft.accountType = button.dataset.setupUse;\n      screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button));\n    };\n  });\n  screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
+  screen.querySelectorAll('[data-setup-use]').forEach(button => {
+    button.onclick = () => {
+      draft.accountType = button.dataset.setupUse;
+      screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });\n  screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
     button.onclick = () => {
       draft.avatarColor = button.dataset.setupAvatar;
       const avatar = el('#setupAvatar');
