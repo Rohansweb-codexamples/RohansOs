@@ -277,26 +277,6 @@ export const settingsApp = {
         `)}`;
     }
 
-    function sectionUpdate() {
-      const s = getSettings();
-      const last = s.updateChecked ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s.updateChecked)) : 'Never';
-      return `
-        ${pageHead('Windows Update', 'Keep RohanOS secure and up to date.')}
-        ${card('Update status', 'update', `
-          <div class="update-hero"><span class="update-check">${glyph('check')}</span><div><b>You're up to date</b><small>Last checked: ${last}</small></div></div>
-          <div class="update-progress" id="updateProgress" hidden><i></i></div>
-          <div class="button-row"><button class="btn primary" id="checkUpdates">${glyph('refresh')}Check for updates</button><select class="select" id="pauseUpdates"><option>Pause for 1 week</option><option>Pause for 2 weeks</option><option>Pause for 4 weeks</option></select></div>
-        `)}
-        ${card('Update history', 'clock', `
-          <div class="update-row"><b>2026-12 Cumulative Update</b><span>Installed 12 December 2026</span></div>
-          <div class="update-row"><b>Security intelligence update</b><span>Installed 9 December 2026</span></div>
-          <div class="update-row"><b>Blue glass feature pack</b><span>Installed 1 December 2026</span></div>
-        `)}
-        ${card('Windows Insider Programme', 'info', `
-          ${row('Get the latest builds', 'Preview new desktop features before anyone else.', '<button class="btn small" id="insiderBtn">Join</button>')}
-        `)}`;
-    }
-
     function sectionAbout() {
       const s = getSettings();
       const used = storageUsage();
@@ -317,7 +297,7 @@ export const settingsApp = {
           <div class="spec-list">${specs.map(([label, value]) => `<div class="spec-row"><span>${label}</span><b>${value}</b></div>`).join('')}</div>
         `)}
         ${card('RohanOS', 'info', `
-          <div class="about-hero"><span class="windows-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS</b><small>Blue glass edition · Built for the web</small></div></div>
+          <div class="about-hero"><span class="rohan-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS</b><small>Blue glass edition · Built for the web</small></div></div>
           <div class="button-row"><button class="btn" id="copySpecs">${glyph('copy')}Copy device info</button></div>
         `)}
         ${card('Reset this PC', 'restart', `
@@ -585,7 +565,7 @@ export const settingsApp = {
       if (section === 'about') {
         content.querySelector('#copySpecs').onclick = () => {
           const s = getSettings();
-          const text = `RohanOS 11 Blue Glass\nDevice: ${s.deviceName}\nVersion 1.0 (Build 22631.4890)\nProcessor: ${navigator.hardwareConcurrency || 8} logical processors\nRAM: ${navigator.deviceMemory || 8} GB`;
+          const text = `RohanOS\nDevice: ${s.deviceName}\nVersion 1.0 (Build 22631.4890)\nProcessor: ${navigator.hardwareConcurrency || 8} logical processors\nRAM: ${navigator.deviceMemory || 8} GB`;
           navigator.clipboard?.writeText(text).then(() => toast('Device info copied')).catch(() => toast('Could not copy device info'));
         };
         content.querySelector('#resetPc').onclick = async () => {
