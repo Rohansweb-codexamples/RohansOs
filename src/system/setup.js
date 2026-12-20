@@ -1,7 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudUser, cloudGetProfile } from './cloud.js';
+
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -309,63 +309,27 @@ function openSignin() {
   const lock = el('#lockScreen');
   if (!lock || signinOpen) return;
   signinOpen = true;
+  nexoraSigninMode = false;
   lock.classList.add('signin-open');
   const panel = el('#signIn');
   if (panel) panel.hidden = false;
-  const s = getSettings();
   const input = el('#pinInput');
   const accountForm = el('#nexoraLockForm');
   const pinForm = el('#signinForm');
-  nexoraSigninMode = cloudConfigured();
-  if (accountForm) accountForm.hidden = !nexoraSigninMode;
-  if (pinForm) pinForm.hidden = nexoraSigninMode;
+  if (accountForm) accountForm.hidden = true;
+  if (pinForm) pinForm.hidden = false;
   const options = el('#signinOptions');
-  if (options) options.textContent = nexoraSigninMode ? 'Use device PIN instead' : 'Use Nexora account';
+  if (options) options.hidden = true;
   if (input) {
     input.value = '';
-    input.placeholder = s.pin ? 'PIN' : 'Press Enter to sign in';
-    if (!nexoraSigninMode) setTimeout(() => input.focus(), 220);
-  }
-  const continueButton = el('#nexoraLockContinue');
-  if (continueButton) {
-    continueButton.hidden = true;
-    cloudUser().then(async user => {
-      if (!user || !nexoraSigninMode || !continueButton.isConnected) return;
-      continueButton.textContent = 'Continue as ' + (user.email || 'Nexora user');
-      continueButton.hidden = false;
-      continueButton.onclick = async () => {
-        const profile = await cloudGetProfile();
-        if (profile?.display_name) updateSettings({ userName: profile.display_name });
-        unlockAndStart();
-      };
-    }).catch(() => {});
+    input.placeholder = 'PIN';
+    setTimeout(() => input.focus(), 220);
   }
   const msg = el('#signinMsg');
   if (msg) msg.textContent = '';
 }
 
-async function attemptNexoraSignin() {
-  const email = el('#nexoraLockEmail')?.value.trim();
-  const password = el('#nexoraLockPassword')?.value;
-  const msg = el('#signinMsg');
-  if (!cloudConfigured()) { if (msg) msg.textContent = 'Nexora cloud is not configured on this device.'; return; }
-  if (!email || !password) { if (msg) msg.textContent = 'Enter your Nexora email and password.'; return; }
-  const button = el('#nexoraLockGo');
-  if (button) { button.disabled = true; button.textContent = 'Signing in…'; }
-  try {
-    await cloudSignIn(email, password);
-    const profile = await cloudGetProfile();
-    if (profile?.display_name) updateSettings({ userName: profile.display_name });
-    unlockAndStart();
-  } catch (error) {
-    if (msg) msg.textContent = error.message || 'Could not sign in to Nexora.';
-  } finally {
-    if (button) { button.disabled = false; button.textContent = 'Sign in to Nexora'; }
-  }
-}
-
 function attemptSignin() {
-  if (nexoraSigninMode) { attemptNexoraSignin(); return; }
   const s = getSettings();
   const input = el('#pinInput');
   const msg = el('#signinMsg');
@@ -465,25 +429,11 @@ export function showLock(onUnlocked) {
     };
   }
   const options = el('#signinOptions');
-  if (options) {
-    options.textContent = cloudConfigured() ? 'Use Nexora account' : 'Nexora account unavailable';
-    options.onclick = () => {
-      if (!cloudConfigured()) { toast('Nexora cloud is not configured'); return; }
-      nexoraSigninMode = !nexoraSigninMode;
-      const accountForm = el('#nexoraLockForm');
-      const pinForm = el('#signinForm');
-      if (accountForm) accountForm.hidden = !nexoraSigninMode;
-      if (pinForm) pinForm.hidden = nexoraSigninMode;
-      options.textContent = nexoraSigninMode ? 'Use device PIN instead' : 'Use Nexora account';
-      if (nexoraSigninMode) el('#nexoraLockEmail')?.focus();
-      else el('#pinInput')?.focus();
-      const msg = el('#signinMsg'); if (msg) msg.textContent = '';
-    };
-  }
-  const nexoraGo = el('#nexoraLockGo');
-  if (nexoraGo) nexoraGo.onclick = attemptNexoraSignin;
-  const nexoraPassword = el('#nexoraLockPassword');
-  if (nexoraPassword) nexoraPassword.onkeydown = event => { if (event.key === 'Enter') attemptNexoraSignin(); };
+  if (options) options.hidden = true;
+  const accountForm = el('#nexoraLockForm');
+  if (accountForm) accountForm.hidden = true;
+  const pinForm = el('#signinForm');
+  if (pinForm) pinForm.hidden = false;
   const hint = el('#signinHint');
   if (hint) hint.onclick = () => toast('Your PIN is the four digits you chose during setup');
   lock.onpointerdown = event => {
