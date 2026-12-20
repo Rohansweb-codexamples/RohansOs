@@ -81,6 +81,7 @@ async function initialiseDesktopSync(user) {
 
 subscribeSettings(() => scheduleDesktopSync());
 subscribeFs(() => scheduleDesktopSync());
+document.addEventListener('rohanos:apps', scheduleDesktopSync);
 
 function launchDesktop() {
   // Start the local desktop immediately. Cloud sign-in/device sync must never
