@@ -305,3 +305,30 @@
 .setup-use-check{position:absolute;right:14px;top:14px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:#ffad79;color:#302033;opacity:0;transform:scale(.7);transition:.16s}
 .setup-use-card.selected .setup-use-check{opacity:1;transform:scale(1)}
 @media(max-width:620px){.setup-use-grid{grid-template-columns:1fr}.setup-use-card{min-height:145px}}
+
+
+.setup-business-enrol {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid var(--line, rgba(255,255,255,.14));
+  border-radius: 18px;
+  background: var(--surface, rgba(255,255,255,.045));
+}
+.setup-business-enrol h2 {
+  margin: 0 0 7px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.setup-business-enrol p {
+  margin: 0 0 16px;
+  color: var(--muted, #9da5b7);
+  line-height: 1.5;
+  font-size: 13px;
+}
+.setup-business-enrol > button {
+  margin-top: 14px;
+  min-height: 44px;
+}
+.setup-business-enrol .setup-nexora-status {
+  margin-top: 12px;
+}
