@@ -2,6 +2,7 @@ import { getSettings, updateSettings, subscribeSettings, WALLPAPERS, ACCENTS, fo
 import { glyph } from '../../src/system/icons.js';
 import { toast, confirmDialog, escapeHtml, clearNotifications } from '../../src/system/ui.js';
 import { VFS } from '../../src/system/fs.js';
+import { APP_REGISTRY } from '../../src/system/apps.js';
 import { cloudConfigured, cloudSignIn, cloudSignUp, cloudSignOut, cloudUser, cloudGetProfile, cloudSaveBackup, cloudListBackups, cloudRestoreBackup, cloudRegisterDevice, cloudListBusinessMemberships } from '../../src/system/cloud.js';
 
 const SECTIONS = [
@@ -174,8 +175,8 @@ export const settingsApp = {
       return `
         ${pageHead('Apps', 'Default apps, startup apps and everything installed on this PC.')}
         ${card('Default apps', 'apps', `
-          ${row('Text documents', 'App used when you open .txt and .md files.', `<select class="select" data-default-app="text"><option value="notepad"${s.defaultApps.text === 'notepad' ? ' selected' : ''}>Notepad</option><option value="terminal"${s.defaultApps.text === 'terminal' ? ' selected' : ''}>Terminal</option></select>`)}
-          ${row('Images', 'App used when you open pictures.', `<select class="select" data-default-app="image"><option value="photos"${s.defaultApps.image === 'photos' ? ' selected' : ''}>Photos</option></select>`)}
+          ${row('Text documents', 'App used when you open .txt and .md files.', `<select class="select" data-default-app="text">${APP_REGISTRY.filter(app => !['settings','app-store','developer-studio','admin-studio'].includes(app.id)).map(app => '<option value="'+escapeHtml(app.id)+'"'+(s.defaultApps.text === app.id ? ' selected' : '')+'>'+escapeHtml(app.name)+'</option>').join('')}</select>`)}
+          ${row('Images', 'App used when you open pictures.', `<select class="select" data-default-app="image">${APP_REGISTRY.filter(app => ['photos','paint'].includes(app.id) || app.id.startsWith('custom-')).map(app => '<option value="'+escapeHtml(app.id)+'"'+(s.defaultApps.image === app.id ? ' selected' : '')+'>'+escapeHtml(app.name)+'</option>').join('')}</select>`)}
         `)}
         ${card('Startup apps', 'restart', `
           ${INSTALLED_APPS.map(([id, name]) => row(name, id === 'settings' ? 'Opens when you sign in' : 'Start this app when you sign in', `<span class="switch"><input type="checkbox" data-startup="${id}" ${s.startupApps.includes(id) ? 'checked' : ''}><i></i></span>`)).join('')}
