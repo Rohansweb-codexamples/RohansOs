@@ -581,3 +581,93 @@
 .nexora-auth-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.nexora-auth-dialog header span{font-size:10px;letter-spacing:.16em;font-weight:800;color:#66748d}.nexora-auth-dialog h2{font-size:24px;letter-spacing:-.04em;margin:5px 0 0;color:#17243c}.nexora-auth-dialog>p{font-size:13px;line-height:1.6;color:#64718a;margin:14px 0 20px}.nexora-auth-dialog .nexora-auth-field{display:grid;gap:7px;margin:12px 0;font-size:11px;font-weight:700;color:#53617a}.nexora-auth-dialog .text-input{height:44px;width:100%;border-radius:11px;background:#fff;color:#17243c;border-color:#dce4f0;font-size:13px;padding:0 13px}.nexora-auth-dialog .button-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.nexora-auth-dialog .btn{height:40px;border-radius:11px}.nexora-auth-dialog .btn.primary{background:linear-gradient(135deg,#ff9c53,#ff6b55);border:0;color:#fff}.nexora-auth-foot{font-size:10px;color:#78859b;margin-top:16px}.nexora-auth-dialog .tool-btn{color:#56647a}
 @keyframes nexora-window-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.nexora-account-summary{align-items:flex-start;flex-direction:column}.nexora-auth-dialog{padding:20px;border-radius:20px}}
+
+
+/* RohanOS app refresh — deliberately excludes the Files / Explorer app. */
+:root{--app-radius:18px;--app-line:rgba(145,170,205,.18);--app-panel:rgba(255,255,255,.055);--app-panel-2:rgba(255,255,255,.085)}
+.browser,.calculator,.notepad,.notes,.photos,.paint,.terminal,.settings,.app-store,.devstudio,.admin-studio,.ro-media,.nexora{
+  color:var(--text);font-family:Inter,"Google Sans",system-ui,sans-serif;letter-spacing:-.01em;
+}
+.browser,.calculator,.notepad,.notes,.photos,.paint,.terminal,.settings,.app-store,.devstudio,.admin-studio,.ro-media,.nexora{isolation:isolate}
+.browser button,.calculator button,.notepad button,.notes button,.photos button,.paint button,.terminal button,.settings button,.app-store button,.devstudio button,.admin-studio button,.ro-media button,.nexora button{transition:background .16s,border-color .16s,transform .16s,box-shadow .16s}
+.browser button:focus-visible,.calculator button:focus-visible,.notepad button:focus-visible,.notes button:focus-visible,.photos button:focus-visible,.paint button:focus-visible,.terminal button:focus-visible,.settings button:focus-visible,.app-store button:focus-visible,.devstudio button:focus-visible,.admin-studio button:focus-visible,.ro-media button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.browser .browser-toolbar,.notepad .app-menubar,.paint .paint-toolbar{min-height:54px;padding:9px 14px;gap:7px;background:rgba(255,255,255,.035);border-color:var(--app-line)}
+.browser .tool-btn,.notepad .menu-btn,.paint .tool-btn{min-width:36px;min-height:34px;border-radius:10px}
+.browser .browser-address{height:38px;border-radius:13px;background:var(--app-panel);border:1px solid var(--app-line)}
+.browser .browser-home{padding:clamp(20px,4vw,44px);background:radial-gradient(ellipse at 50% 12%,rgba(var(--accent-rgb),.15),transparent 55%)}
+.browser .browser-hero h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.055em}
+.browser .browser-search{max-width:640px;height:52px;border-radius:17px;background:var(--app-panel-2);border:1px solid var(--app-line);box-shadow:0 14px 40px #0002}
+.browser .browser-shortcut{border:1px solid var(--app-line);border-radius:16px;padding:16px;background:var(--app-panel)}
+.browser .browser-shortcut:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0002}
+.calculator{padding:18px!important;gap:12px;background:radial-gradient(ellipse at 80% 0%,rgba(var(--accent-rgb),.2),transparent 52%),var(--window-body)}
+.calculator .calc-head{font-size:13px;color:var(--text-dim)}
+.calculator .calc-display{min-height:140px;padding:22px 18px;border:1px solid var(--app-line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018))}
+.calculator .calc-value{font-size:clamp(38px,7vw,58px);font-weight:650;letter-spacing:-.06em}
+.calculator .calc-grid{gap:9px}
+.calculator .calc-key{min-height:54px;border:1px solid var(--app-line);border-radius:15px;background:var(--app-panel);font-size:17px}
+.calculator .calc-key:hover{background:var(--app-panel-2);transform:translateY(-1px)}
+.calculator .calc-key.op,.calculator .calc-key.fn{color:var(--accent)}
+.calculator .calc-key.equals{background:var(--accent);color:#20160f;border-color:transparent;font-weight:800}
+.notepad{background:linear-gradient(150deg,rgba(var(--accent-rgb),.07),transparent 42%),var(--window-body)}
+.notepad .notepad-text{padding:28px clamp(18px,4vw,54px);font-size:14px;line-height:1.85;max-width:1000px;align-self:center}
+.notepad .statusbar{padding:9px 16px;background:var(--app-panel);border-color:var(--app-line)}
+.notes{background:radial-gradient(ellipse at 90% 0%,rgba(var(--accent-rgb),.13),transparent 45%),var(--window-body)}
+.notes .notes-toolbar,.notes .notes-header{padding:14px 18px;border-color:var(--app-line)}
+.notes .note-card,.notes .notes-card{border:1px solid var(--app-line);border-radius:17px;box-shadow:0 10px 30px #0002}
+.photos{background:radial-gradient(ellipse at 50% 0%,rgba(var(--accent-rgb),.1),transparent 48%),var(--window-body)}
+.photos .photo-toolbar,.photos .photos-toolbar{padding:12px 16px;border-bottom:1px solid var(--app-line)}
+.photos img{border-radius:12px}
+.paint{background:linear-gradient(145deg,rgba(var(--accent-rgb),.08),transparent 38%),var(--window-body)}
+.paint .paint-stage{padding:20px;background:linear-gradient(45deg,#d9dee7 25%,transparent 25%),linear-gradient(-45deg,#d9dee7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d9dee7 75%),linear-gradient(-45deg,transparent 75%,#d9dee7 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
+.paint canvas{border-radius:12px;box-shadow:0 14px 40px #15253c35;touch-action:none}
+.terminal{background:#101925;color:#d7e7f5;font:13px/1.7 "Cascadia Code",Consolas,monospace}
+.terminal .term-output{padding:20px 22px}
+.terminal .term-input-row{margin:0 16px 14px;padding:12px 14px;border:1px solid rgba(115,170,220,.2);border-radius:12px;background:#ffffff09}
+.terminal input{color:#b7f4cf}
+.settings{background:var(--window-body)}
+.settings .settings-nav{background:rgba(255,255,255,.035);border-color:var(--app-line);padding:16px 12px}
+.settings .settings-nav-item{min-height:42px;border-radius:11px;margin:3px 0}
+.settings .settings-nav-item.active{background:rgba(var(--accent-rgb),.15);color:var(--accent)}
+.settings .settings-content{padding:clamp(18px,3vw,34px)}
+.settings .settings-page-head h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.05em}
+.settings .settings-card{border:1px solid var(--app-line);border-radius:17px;background:var(--app-panel);box-shadow:0 10px 30px #0001}
+.settings .setting-row{padding:14px 16px;border-color:var(--app-line)}
+.app-store{background:radial-gradient(ellipse at 85% 0%,rgba(var(--accent-rgb),.16),transparent 42%),var(--window-body)}
+.app-store .store-hero,.app-store .app-store-hero{border-radius:22px;background:linear-gradient(120deg,rgba(var(--accent-rgb),.24),rgba(255,255,255,.04));border:1px solid var(--app-line)}
+.app-store .store-card,.app-store .app-card{border:1px solid var(--app-line);border-radius:17px;background:var(--app-panel);transition:transform .18s,box-shadow .18s}
+.app-store .store-card:hover,.app-store .app-card:hover{transform:translateY(-3px);box-shadow:0 14px 35px #0002}
+.ro-media{background:radial-gradient(ellipse at 78% 0%,rgba(var(--accent-rgb),.15),transparent 46%),var(--window-body)}
+.ro-media .mp-top{height:62px;padding:0 22px}
+.ro-media .mp-layout{grid-template-columns:230px minmax(0,1fr)}
+.ro-media .mp-side{padding:20px 14px}
+.ro-media .mp-nav{min-height:42px;border-radius:12px}
+.ro-media .mp-toolbar{height:66px}
+.ro-media .mp-track{padding:13px;border-radius:14px}
+.ro-media .mp-art{width:44px;height:44px;border-radius:13px;box-shadow:0 7px 18px #0003}
+.ro-media .mp-player{background:rgba(255,255,255,.045);backdrop-filter:blur(20px);padding:18px 24px}
+.ro-media .mp-control.play{box-shadow:0 7px 20px rgba(var(--accent-rgb),.3)}
+.devstudio{background:#111a2b;color:#eaf1fb}
+.devstudio .dev-sidebar{background:#0d1523;border-color:#ffffff12}
+.devstudio .dev-brand{padding:18px 16px}
+.devstudio .dev-new,.devstudio .dev-actions .btn{border-radius:11px}
+.devstudio .dev-main{background:#111a2b}
+.devstudio .dev-top{min-height:58px;background:#121e30;border-color:#ffffff12}
+.devstudio .dev-workspace{padding:16px;gap:14px}
+.devstudio .dev-editor,.devstudio .dev-preview{border:1px solid #ffffff14;border-radius:15px;overflow:hidden;background:#172438}
+.devstudio textarea#devCode{background:#101a2a;color:#dceaff;font:13px/1.7 "Cascadia Code",monospace}
+.devstudio .dev-preview-stage{background:#e7ebf1}
+.admin-studio{background:#111a2b;color:#eaf1fb}
+.admin-studio .admin-sidebar{background:#0d1523;border-color:#ffffff12}
+.admin-studio .admin-main{background:#111a2b}
+.admin-studio .admin-header{background:#121e30;border-color:#ffffff12}
+.admin-studio .admin-tab{min-height:42px;border-radius:11px}
+.admin-studio .admin-tab.active{background:rgba(var(--accent-rgb),.16);color:var(--accent)}
+.admin-studio .admin-list article,.admin-studio .admin-editor,.admin-defaults-card{border:1px solid #ffffff15;border-radius:16px;background:#18263a}
+.admin-defaults-card{padding:22px;margin-bottom:22px;display:grid;gap:18px}
+.admin-defaults-card h2{margin:6px 0;font-size:23px;letter-spacing:-.04em}
+.admin-defaults-card p{color:#aab9cc;max-width:620px;line-height:1.6}
+.admin-eyebrow{font-size:10px;letter-spacing:.15em;color:#ffad78;font-weight:800}
+.admin-defaults-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.admin-defaults-grid label{display:grid;gap:7px;color:#c6d3e4;font-size:12px;font-weight:700}
+.admin-defaults-grid select{height:42px;padding:0 12px;border:1px solid #ffffff20;border-radius:10px;background:#101b2b;color:#fff}
+@media(max-width:700px){.ro-media .mp-layout{grid-template-columns:1fr}.ro-media .mp-side{display:flex;gap:5px;overflow:auto;padding:8px}.admin-defaults-grid{grid-template-columns:1fr}.devstudio .dev-workspace{padding:8px}}
