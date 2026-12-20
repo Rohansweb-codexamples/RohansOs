@@ -216,7 +216,8 @@ function stepReady() {
     <h1>You're all set, ${draft.userName}</h1>
     <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
     <div class="setup-summary">
-      <div><span>Workspace</span><b>${draft.accountType === 'business' ? 'Business' : 'Personal'}</b></div>
+      <div><span>Workspace</span><b>${draft.accountType === 'business' ? (draft.businessName || 'Business') : 'Personal'}</b></div>
+      ${draft.accountType === 'business' && draft.businessEnrolled ? '<div><span>Company enrolment</span><b>Verified by company manager</b></div>' : ''}
       <div><span>Account</span><b>${draft.userName}</b></div>
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
