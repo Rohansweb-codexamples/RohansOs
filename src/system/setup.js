@@ -12,10 +12,13 @@ const STEPS = [
   { id: 'region', label: 'Country' },
   { id: 'keyboard', label: 'Keyboard' },
   { id: 'network', label: 'Connection' },
-  { id: 'account', label: 'Account' },
-  { id: 'nexora', label: 'Nexora' },
+  { id: 'account', label: 'Profile' },
+  { id: 'security', label: 'PIN' },
+  { id: 'nexora', label: 'Nexora sign-in' },
+  { id: 'businessDevice', label: 'Company device' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
+  { id: 'wallpaper', label: 'Wallpaper' },
   { id: 'ready', label: 'Ready' }
 ];
 
@@ -146,9 +149,17 @@ function stepAccount() {
       <label>Your name<input id="setupName" value="${draft.userName}" maxlength="24" autocomplete="off"></label>
       <label>Device name<input id="setupDevice" value="${draft.deviceName}" maxlength="24" autocomplete="off"></label>
     </div>
+    <div class="setup-hint">Your name appears on the lock screen and your device name helps identify this PC.</div>`;
+}
+
+function stepSecurity() {
+  return `
+    <span class="setup-kicker">LOCAL DEVICE SECURITY</span>
+    <h1>Create your sign-in PIN</h1>
+    <p class="setup-lead">This PIN unlocks this RohanOS device. It is separate from your Nexora password.</p>
     <div class="setup-fields">
-      <label>Create a 4-digit PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
-      <div class="setup-pin-note"><b>You'll use this to sign in.</b><small>Your device PIN is stored on this RohanOS installation.</small></div>
+      <label>Four-digit device PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
+      <div class="setup-pin-note"><b>Only used on this device</b><small>Your device PIN is stored on this RohanOS installation. You can change it later in Settings.</small></div>
     </div>
     <div class="setup-field-error" id="setupPinError"></div>`;
 }
@@ -170,20 +181,26 @@ function stepNexora() {
       <div class="setup-nexora-actions"><button class="btn primary" type="button" id="setupNexoraSignIn">Sign in</button><button class="btn" type="button" id="setupNexoraCreate">Create Nexora account</button></div>
     ` : `<div class="setup-hint">Nexora cloud isn't connected yet. You can finish setup and connect it later in Settings.</div>`}
     <div class="setup-nexora-status" id="setupNexoraStatus">Not connected · This step is optional for personal devices.</div>
-    ${draft.accountType === 'business' ? `
-      <div class="setup-business-enrol">
-        <h2>Join your company</h2>
-        <p>Enter the company code and the Nexora sign-in details of a company manager. The manager must have permission to manage this business.</p>
-        <div class="setup-fields">
-          <label>Company code<input id="setupBusinessCode" autocomplete="organization" placeholder="e.g. acme-ltd"></label>
-          <label>Company administrator email<input id="setupManagerEmail" type="email" autocomplete="username" placeholder="admin@company.com"></label>
-          <label>Company administrator password<input id="setupManagerPassword" type="password" autocomplete="current-password" placeholder="Manager's Nexora password"></label>
-        </div>
-        <button class="btn primary" type="button" id="setupBusinessEnroll">Verify administrator & enrol device</button>
-        <div class="setup-nexora-status" id="setupBusinessStatus">Sign in to your own Nexora account above first.</div>
+    <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account. Business users must sign in here; device enrolment is a separate optional step.</div>`;
+}
+
+function stepBusinessDevice() {
+  return `
+    <span class="setup-kicker">NEXORA BUSINESS · OPTIONAL</span>
+    <h1>Connect this device to your company</h1>
+    <p class="setup-lead">Your Nexora account is signed in. If your company has given you a company code, you can ask a manager to verify and enrol this PC. You can also skip this and do it later.</p>
+    <div class="setup-business-enrol">
+      <h2>Company device enrolment</h2>
+      <p>Enter the company code and a Nexora manager's credentials. The manager must be authorised to manage this business. Your own Nexora sign-in will stay active.</p>
+      <div class="setup-fields">
+        <label>Company code<input id="setupBusinessCode" autocomplete="organization" placeholder="e.g. acme-ltd"></label>
+        <label>Manager email<input id="setupManagerEmail" type="email" autocomplete="username" placeholder="admin@company.com"></label>
+        <label>Manager password<input id="setupManagerPassword" type="password" autocomplete="current-password" placeholder="Manager's Nexora password"></label>
       </div>
-    ` : ''}
-    <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account.</div>`;
+      <button class="btn primary" type="button" id="setupBusinessEnroll">Verify manager & enrol device</button>
+      <div class="setup-nexora-status" id="setupBusinessStatus">${draft.businessEnrolled ? 'This device is already enrolled with ' + (draft.businessName || 'your company') + '.' : 'Optional — you can continue without enrolling this device.'}</div>
+    </div>
+    <div class="setup-hint">You can enrol this PC later from Nexora Business Hub if you skip now.</div>`;
 }
 
 function stepPrivacy() {
@@ -216,6 +233,14 @@ function stepAppearance() {
     <div class="setup-wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${draft.wallpaper === wp.id ? ' selected' : ''}" data-setup-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b></button>`).join('')}</div>`;
 }
 
+function stepWallpaper() {
+  return `
+    <span class="setup-kicker">PERSONALISE YOUR DESKTOP</span>
+    <h1>Choose your wallpaper</h1>
+    <p class="setup-lead">Pick a background to finish your RohanOS look. You can change it whenever you like.</p>
+    <div class="setup-wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${draft.wallpaper === wp.id ? ' selected' : ''}" data-setup-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b></button>`).join('')}</div>`;
+}
+
 function stepReady() {
   const region = REGIONS.find(([code]) => code === draft.region);
   return `
@@ -236,21 +261,25 @@ function stepReady() {
     </div>`;
 }
 
-const STEP_VIEWS = [stepWelcome, stepUse, stepRegion, stepKeyboard, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
+const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, wallpaper: stepWallpaper, ready: stepReady };
+
+function activeSteps() { return STEPS.filter(item => item.id !== 'businessDevice' || draft.accountType === 'business'); }
 
 function renderSetup() {
   const screen = el('#setupScreen');
   if (!screen) return;
   screen.hidden = false;
   el('#setupStepLabel').textContent = '';
-  el('#setupContent').innerHTML = STEP_VIEWS[step]();
+  const steps = activeSteps();
+  const current = steps[step];
+  el('#setupContent').innerHTML = STEP_VIEWS[current.id]();
   el('#setupBack').disabled = step === 0;
-  el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
-  const setupIcons = ['apps','home','globe','keyboard','wifi','user','cloud','shield','palette','check'];
+  el('#setupNext').textContent = step === steps.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : current.id === 'businessDevice' ? 'Skip for now' : 'Continue';
+  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', businessDevice:'building', privacy:'lock', appearance:'palette', wallpaper:'image', ready:'check' };
   if (!el('#setupContent .setup-art')) {
     const art = document.createElement('div');
     art.className = 'setup-art setup-step-art';
-    art.innerHTML = glyph(setupIcons[step] || 'apps');
+    art.innerHTML = glyph(setupIcons[current.id] || 'apps');
     el('#setupContent').prepend(art);
   }
 
@@ -370,7 +399,7 @@ function renderSetup() {
     } finally { nexoraCreate.disabled = false; nexoraCreate.textContent = 'Create Nexora account'; }
   };
   if (nexoraStatus && cloudConfigured()) cloudUser().then(user => {
-    if (user && nexoraStatus.isConnected) {
+    if (user) {
       draft.nexoraConnected = true;
       nexoraStatus.textContent = 'Already connected as ' + (user.email || 'your Nexora account');
       if (nexoraSignIn) { nexoraSignIn.disabled = true; nexoraSignIn.textContent = 'Signed in'; }
@@ -413,12 +442,13 @@ export function startSetup(onDesktop) {
   const back = el('#setupBack');
   next.onclick = () => {
     if (!capture(true)) return;
-    if (STEPS[step]?.id === 'nexora' && draft.accountType === 'business' && !draft.businessEnrolled) {
-      const status = el('#setupBusinessStatus');
-      if (status) status.textContent = 'Business setup requires successful enrolment by a company manager before you can continue.';
+    const currentSteps = activeSteps();
+    const currentId = currentSteps[step]?.id;
+    if (currentId === 'nexora' && draft.accountType === 'business' && !draft.nexoraConnected) {
+      if (nexoraStatus) nexoraStatus.textContent = 'Sign in to your Nexora account to continue with a Business workspace. Device enrolment is optional on the next screen.';
       return;
     }
-    if (step < STEPS.length - 1) {
+    if (step < currentSteps.length - 1) {
       step++;
       renderSetup();
     } else {
