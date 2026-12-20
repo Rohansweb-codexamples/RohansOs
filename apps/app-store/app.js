@@ -107,6 +107,17 @@ export const appStoreApp = {
     root.querySelector('#marketRefresh').onclick = refresh;
     document.addEventListener('rohanos:apps', render);
     api.onClose(() => document.removeEventListener('rohanos:apps', render));
+    const launchPackageId = api.options?.packageFileId;
+    if (launchPackageId) {
+      const saved = VFS.get(launchPackageId);
+      if (saved?.kind === 'package') {
+        try {
+          const pack = JSON.parse(saved.content || '{}');
+          if (pack.format !== 'nexora-app' || pack.packageVersion !== 1 || !pack.files || typeof pack.files.html !== 'string') throw new Error('This is not a valid Nexora app package.');
+          showInstaller(pack);
+        } catch (error) { api.toast(error.message || 'Could not open this app package.'); }
+      }
+    }
     render(); refresh();
   }
 };
