@@ -342,7 +342,7 @@ alter table public.nexora_business_settings enable row level security;
 drop policy if exists "Business members can read their business settings" on public.nexora_business_settings;
 create policy "Business members can read their business settings"
 on public.nexora_business_settings for select to authenticated
-using (public.nexora_is_admin() or public.nexora_is_business_manager(business_id));
+using (public.nexora_is_admin() or exists (select 1 from public.nexora_business_members m where m.business_id=nexora_business_settings.business_id and m.user_id=auth.uid()));
 drop policy if exists "Business managers manage their business settings" on public.nexora_business_settings;
 create policy "Business managers manage their business settings"
 on public.nexora_business_settings for all to authenticated
