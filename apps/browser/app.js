@@ -66,6 +66,19 @@ export const browserApp = {
     const status = root.querySelector('#browserStatus');
     const back = root.querySelector('#browserBack');
     const forward = root.querySelector('#browserForward');
+    const savePageButton = root.querySelector('#browserSavePage');
+    if (savePageButton) savePageButton.onclick = () => {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.documentElement) throw new Error('This website does not allow its page to be saved inside Nexora Browser.');
+        const title = (doc.title || url.value.split('/').pop() || 'webpage').replace(/[^a-z0-9 _.-]/gi, '').trim() || 'webpage';
+        const filename = title.replace(/\s+/g, '-').slice(0, 48) + '.html';
+        VFS.create('downloads', { name: filename, type: 'file', kind: 'html', content: '<!doctype html>\\n' + doc.documentElement.outerHTML });
+        status.textContent = 'Saved to RohanOS Downloads';
+      } catch (error) {
+        status.textContent = error.message || 'Could not save this page';
+      }
+    };
 
     const settingsPanel = root.querySelector('#browserSettings');
     const settingsBody = root.querySelector('#browserSettingsBody');
