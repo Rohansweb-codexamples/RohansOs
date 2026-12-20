@@ -600,7 +600,13 @@ export function initShell() {
 }
 
 export function startDesktop() {
-  const s = getSettings();
+  let s = getSettings();
+  // Recover desktops whose saved preference accidentally hid every desktop icon.
+  // Keep the normal preference toggle available after the desktop has loaded.
+  if (s.showDesktopIcons === false) {
+    updateSettings({ showDesktopIcons: true });
+    s = getSettings();
+  }
   renderDesktopIcons();
   renderStart();
   renderQuick();
