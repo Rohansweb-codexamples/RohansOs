@@ -142,10 +142,10 @@ For safety, external sites remain sandboxed inside RohanOS. This means Nexora ca
 
 New Nexora registrations send their confirmation email to `/email-verified.html`. After confirmation, the page links to `/account.html`, where users can sign in and manage their display name, email address, password and active session. Password reset emails return to the account centre.
 
-In the Supabase dashboard, open **Authentication → URL Configuration** and add your deployed RohanOS origin as the Site URL (for example, `https://rohansos.vercel.app`). Add these Redirect URLs to the allow list:
+In the Supabase dashboard, open **Authentication → URL Configuration** and add your deployed RohanOS origin as the Site URL (for example, `https://home.rohansweb.co.uk/RohansOs`). Add these Redirect URLs to the allow list:
 
-- `https://rohansos.vercel.app/email-verified.html`
-- `https://rohansos.vercel.app/account.html`
+- `https://home.rohansweb.co.uk/RohansOs/email-verified.html`
+- `https://home.rohansweb.co.uk/RohansOs/account.html`
 
 If you use a different deployment domain, add the matching URLs for that domain too. Keep email confirmation enabled in Supabase Authentication if you want registrations to require verified email addresses. The confirmation email template should use Supabase's standard confirmation URL so the token is validated by Supabase before redirecting back to RohanOS.
 
