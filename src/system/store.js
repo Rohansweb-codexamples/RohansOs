@@ -115,7 +115,16 @@ function hexToRgb(hex) {
 
 export function applySettings() {
   const root = document.documentElement;
-  root.dataset.wallpaper = state.wallpaper;
+  // Old or corrupted local settings can contain a wallpaper ID that has no
+  // matching CSS artwork. Always fall back to a real built-in wallpaper.
+  const wallpaperId = WALLPAPERS.some(item => item.id === state.wallpaper)
+    ? state.wallpaper
+    : DEFAULTS.wallpaper;
+  if (state.wallpaper !== wallpaperId) {
+    state.wallpaper = wallpaperId;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* keep this session usable */ }
+  }
+  root.dataset.wallpaper = wallpaperId;
   root.dataset.taskbar = state.taskbar;
   root.classList.toggle('theme-light', state.theme === 'light');
   root.classList.toggle('no-transparency', !state.transparency);
@@ -130,7 +139,27 @@ export function applySettings() {
   root.style.setProperty('--ui-zoom', String(state.textScale / 100));
   root.style.setProperty('--avatar', state.avatarColor);
   const businessPolicy = (() => { try { return JSON.parse(localStorage.getItem('rohanos.business.policy') || 'null'); } catch { return null; } })();
-  document.querySelectorAll('.wallpaper-art').forEach(layer => { layer.style.backgroundImage = businessPolicy?.wallpaper_url ? `linear-gradient(120deg,#07162acc,#07162a55),url(\"${String(businessPolicy.wallpaper_url).replace(/[\"\\\\]/g, '')}\")` : ''; });
+  const policyWallpaper = (() => {
+    const value = businessPolicy?.wallpaper_url;
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const url = new URL(value, location.href);
+      return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+    } catch { return ''; }
+  })();
+  document.querySelectorAll('.wallpaper-art').forEach(layer => {
+    // Keep the selected built-in CSS artwork as the fallback. A broken
+    // company wallpaper URL must not leave the desktop with a blank background.
+    layer.style.backgroundImage = '';
+    layer.style.backgroundColor = '#102b49';
+    if (!policyWallpaper) return;
+    const image = new Image();
+    image.onload = () => {
+      layer.style.backgroundImage = `linear-gradient(120deg,#07162acc,#07162a55),url("${policyWallpaper.replace(/[\"\\\\]/g, '')}")`;
+    };
+    image.onerror = () => { layer.style.backgroundImage = ''; };
+    image.src = policyWallpaper;
+  });
   document.querySelectorAll('.launcher-brand').forEach(brand => {
     const mark = brand.querySelector('.rohan-mark');
     let logo = brand.querySelector('.company-brand-logo');
