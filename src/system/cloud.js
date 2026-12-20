@@ -166,8 +166,11 @@ export async function cloudRegisterDevice(deviceKey, deviceName = 'RohanOS devic
 }
 export async function cloudListBusinessMemberships() {
   const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to view your business workspaces.');
   const { data, error } = await client.from('nexora_business_members')
     .select('business_id,user_id,role,created_at,nexora_businesses(name,slug)')
+    .eq('user_id', user.id)
     .order('created_at', { ascending: true });
   if (error) throw error;
   return data || [];
@@ -182,26 +185,17 @@ export async function cloudAdminListBusinesses() {
 }
 export async function cloudAdminCreateBusiness(name, slug, managerUserId) {
   const client = await getCloudClient();
-  const user = await cloudUser();
-  if (!user) throw new Error('Sign in as a Nexora administrator.');
-  const { data: business, error } = await client.from('nexora_businesses')
-    .insert({ name: String(name).trim(), slug: String(slug).trim().toLowerCase(), created_by: user.id })
-    .select().single();
+  const { data, error } = await client.rpc('nexora_admin_create_business', {
+    p_name: String(name).trim(), p_slug: String(slug).trim().toLowerCase(), p_manager_user_id: managerUserId
+  });
   if (error) throw error;
-  if (managerUserId) {
-    const { error: memberError } = await client.from('nexora_business_members')
-      .insert({ business_id: business.id, user_id: managerUserId, role: 'manager', added_by: user.id });
-    if (memberError) throw memberError;
-  }
-  return business;
+  return data;
 }
 export async function cloudAdminAddBusinessMember(businessId, userId, role = 'member') {
   const client = await getCloudClient();
-  const user = await cloudUser();
-  if (!user) throw new Error('Sign in as a Nexora administrator.');
-  const { data, error } = await client.from('nexora_business_members')
-    .upsert({ business_id: businessId, user_id: userId, role: role === 'manager' ? 'manager' : 'member', added_by: user.id }, { onConflict: 'business_id,user_id' })
-    .select().single();
+  const { data, error } = await client.rpc('nexora_admin_add_business_member', {
+    p_business_id: businessId, p_user_id: userId, p_role: role === 'manager' ? 'manager' : 'member'
+  });
   if (error) throw error;
   return data;
 }
@@ -387,4 +381,60 @@ export async function cloudSaveDesktopSnapshot(snapshot, deviceName = 'RohanOS d
   }).select('id,created_at').single();
   if (error) throw error;
   return data;
+}
+
+
+/* Nexora browser workspace: personal and business files and work items. */
+export async function cloudListWorkItems(businessId = null) {
+  const client = await getCloudClient(); const user = await cloudUser();
+  if (!user) throw new Error('Sign in to open Nexora.');
+  let q = client.from('nexora_work_items').select('*').order('updated_at', { ascending: false });
+  q = businessId ? q.eq('business_id', businessId) : q.eq('owner_id', user.id).is('business_id', null);
+  const { data, error } = await q; if (error) throw error; return data || [];
+}
+export async function cloudSaveWorkItem({ id, businessId = null, kind, title, content }) {
+  const client = await getCloudClient(); const user = await cloudUser();
+  if (!user) throw new Error('Sign in to save your work.');
+  const row = { owner_id: user.id, business_id: businessId || null, kind, title: String(title || 'Untitled').slice(0,160), content: content || {}, updated_at: new Date().toISOString() };
+  if (id) {
+    const { data, error } = await client.from('nexora_work_items').update(row).eq('id', id).select().single();
+    if (error) throw error; return data;
+  }
+  const { data, error } = await client.from('nexora_work_items').insert(row).select().single();
+  if (error) throw error; return data;
+}
+export async function cloudDeleteWorkItem(id) {
+  const client = await getCloudClient();
+  const { error } = await client.from('nexora_work_items').delete().eq('id', id);
+  if (error) throw error;
+}
+export async function cloudUploadWorkspaceFile(file, businessId = null) {
+  const client = await getCloudClient(); const user = await cloudUser();
+  if (!user) throw new Error('Sign in to upload files.');
+  if (!file) throw new Error('Choose a file first.');
+  if (file.size > 50 * 1024 * 1024) throw new Error('Files must be 50 MB or smaller.');
+  const safeName = file.name.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0,120) || 'upload';
+  const root = businessId || user.id;
+  const path = root + '/files/' + user.id + '/' + crypto.randomUUID() + '-' + safeName;
+  const { error } = await client.storage.from('nexora-workspace-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+  if (error) throw error;
+  return { name: file.name, path, size: file.size, type: file.type, created_at: new Date().toISOString() };
+}
+export async function cloudListWorkspaceFiles(businessId = null) {
+  const client = await getCloudClient(); const user = await cloudUser();
+  if (!user) throw new Error('Sign in to view files.');
+  const prefix = (businessId || user.id) + '/files/';
+  const { data, error } = await client.storage.from('nexora-workspace-files').list(prefix, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+  if (error) throw error;
+  return (data || []).filter(x => x.name && x.id).map(x => ({ ...x, path: prefix + x.name }));
+}
+export async function cloudWorkspaceFileUrl(path) {
+  const client = await getCloudClient();
+  const { data, error } = await client.storage.from('nexora-workspace-files').createSignedUrl(path, 300);
+  if (error) throw error; return data.signedUrl;
+}
+export async function cloudDeleteWorkspaceFile(path) {
+  const client = await getCloudClient();
+  const { error } = await client.storage.from('nexora-workspace-files').remove([path]);
+  if (error) throw error;
 }
