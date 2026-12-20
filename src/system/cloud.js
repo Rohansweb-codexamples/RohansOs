@@ -218,3 +218,50 @@ export async function cloudManagerUpdateDevice(deviceId, deviceName, status) {
   });
   if (error) throw error;
 }
+
+
+export async function cloudBusinessSaveSettings(businessId, settings) {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_business_settings').upsert({
+    business_id: businessId,
+    brand_name: String(settings.brand_name || '').slice(0,100),
+    logo_url: settings.logo_url || null,
+    wallpaper_url: settings.wallpaper_url || null,
+    allowed_apps: Array.isArray(settings.allowed_apps) ? settings.allowed_apps : [],
+    updated_at: new Date().toISOString()
+  }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function cloudBusinessGetSettings(businessId) {
+  const client = await getCloudClient();
+  const { data, error } = await client.from('nexora_business_settings').select('*').eq('business_id', businessId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+export async function cloudBusinessUploadBranding(businessId, file) {
+  const client = await getCloudClient();
+  if (!file || !/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) throw new Error('Choose a PNG, JPG, WebP or SVG image.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Company images must be 5 MB or smaller.');
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g,'') || 'png';
+  const path = businessId + '/brand-' + Date.now() + '.' + ext;
+  const { error } = await client.storage.from('nexora-business-branding').upload(path, file, { upsert: true, contentType: file.type });
+  if (error) throw error;
+  return client.storage.from('nexora-business-branding').getPublicUrl(path).data.publicUrl;
+}
+export async function cloudManagerEnrollDevice(deviceId, enrolled) {
+  const client = await getCloudClient();
+  const { error } = await client.rpc('nexora_manager_enroll_device', { p_device_id: deviceId, p_enrolled: !!enrolled });
+  if (error) throw error;
+}
+export async function cloudGetCurrentDevicePolicy(deviceKey) {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) return null;
+  const { data: device, error: deviceError } = await client.from('nexora_devices')
+    .select('business_id,enrolled,status').eq('user_id', user.id).eq('device_key', deviceKey).maybeSingle();
+  if (deviceError) throw deviceError;
+  if (!device?.business_id || !device.enrolled || device.status !== 'active') return null;
+  const settings = await cloudBusinessGetSettings(device.business_id);
+  return settings ? { ...settings, business_id: device.business_id } : null;
+}
