@@ -10,7 +10,7 @@ export const WALLPAPERS = [
 ];
 
 export const ACCENTS = [
-  { id: 'blue', name: 'Windows blue', hex: '#4cc2ff' },
+  { id: 'blue', name: 'Electric blue', hex: '#4cc2ff' },
   { id: 'sky', name: 'Sky', hex: '#7ad7ff' },
   { id: 'teal', name: 'Teal', hex: '#43e0c8' },
   { id: 'violet', name: 'Violet', hex: '#a98bff' },
