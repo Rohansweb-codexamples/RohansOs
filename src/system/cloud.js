@@ -292,3 +292,67 @@ export async function cloudSendPasswordReset(email) {
   const { error } = await client.auth.resetPasswordForEmail(String(email).trim().toLowerCase(), { redirectTo: nexoraRedirectUrl('account.html?reset=1') });
   if (error) throw error;
 }
+
+
+/**
+ * Enrol the currently signed-in employee's device into a business.
+ * The manager authenticates with a short-lived, non-persistent Supabase client,
+ * so the employee's normal Nexora session is never replaced.
+ */
+export async function cloudEnrollBusinessDevice({ companyCode, managerEmail, managerPassword, deviceKey, deviceName, metadata = {} }) {
+  const employeeClient = await getCloudClient();
+  const { data: employeeSession, error: employeeSessionError } = await employeeClient.auth.getSession();
+  if (employeeSessionError) throw employeeSessionError;
+  const employee = employeeSession?.session?.user;
+  if (!employee) throw new Error('Sign in to your own Nexora account first.');
+
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+  const config = getCloudConfig();
+  const managerClient = createClient(config.url, config.key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'nexora-business-enrolment-verification'
+    }
+  });
+
+  try {
+    const { data: authData, error: authError } = await managerClient.auth.signInWithPassword({
+      email: String(managerEmail || '').trim().toLowerCase(),
+      password: String(managerPassword || '')
+    });
+    if (authError) throw new Error('The company administrator email or password was not accepted.');
+    const managerId = authData.user?.id;
+    if (!managerId) throw new Error('Nexora could not verify the company administrator.');
+
+    const { data: business, error: businessError } = await managerClient
+      .from('nexora_businesses')
+      .select('id,name,slug')
+      .eq('slug', String(companyCode || '').trim().toLowerCase())
+      .maybeSingle();
+    if (businessError) throw businessError;
+    if (!business) throw new Error('No company was found for that company code.');
+
+    const { data: membership, error: membershipError } = await managerClient
+      .from('nexora_business_members')
+      .select('role')
+      .eq('business_id', business.id)
+      .eq('user_id', managerId)
+      .maybeSingle();
+    if (membershipError) throw membershipError;
+    if (membership?.role !== 'manager') throw new Error('That Nexora account is not a manager of this company.');
+
+    const { data: deviceId, error: enrolError } = await managerClient.rpc('nexora_manager_enrol_setup_device', {
+      p_business_id: business.id,
+      p_employee_user_id: employee.id,
+      p_device_key: String(deviceKey),
+      p_device_name: String(deviceName || 'RohanOS device'),
+      p_metadata: metadata || {}
+    });
+    if (enrolError) throw enrolError;
+    return { device_id: deviceId, business_id: business.id, business_name: business.name };
+  } finally {
+    await managerClient.auth.signOut().catch(() => {});
+  }
+}
