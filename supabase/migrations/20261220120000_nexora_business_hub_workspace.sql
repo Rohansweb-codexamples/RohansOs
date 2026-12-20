@@ -148,3 +148,58 @@ revoke all on function public.nexora_admin_create_business(text,text,uuid) from 
 revoke all on function public.nexora_admin_add_business_member(uuid,uuid,text) from public, anon;
 grant execute on function public.nexora_admin_create_business(text,text,uuid) to authenticated;
 grant execute on function public.nexora_admin_add_business_member(uuid,uuid,text) to authenticated;
+
+
+-- Business managers can only read and update devices attached to their own businesses.
+alter table public.nexora_devices enable row level security;
+drop policy if exists "Nexora devices self admin or business manager read" on public.nexora_devices;
+create policy "Nexora devices self admin or business manager read" on public.nexora_devices
+for select to authenticated using (
+  user_id = auth.uid()
+  or exists (select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+  or exists (select 1 from public.nexora_business_members m where m.business_id=nexora_devices.business_id and m.user_id=auth.uid() and m.role='manager')
+);
+drop policy if exists "Nexora devices admin or business manager update" on public.nexora_devices;
+create policy "Nexora devices admin or business manager update" on public.nexora_devices
+for update to authenticated using (
+  exists (select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+  or exists (select 1 from public.nexora_business_members m where m.business_id=nexora_devices.business_id and m.user_id=auth.uid() and m.role='manager')
+) with check (
+  exists (select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+  or exists (select 1 from public.nexora_business_members m where m.business_id=nexora_devices.business_id and m.user_id=auth.uid() and m.role='manager')
+);
+
+create or replace function public.nexora_manager_update_device(
+  p_device_id uuid, p_device_name text, p_status text
+) returns void language plpgsql security definer set search_path=public,auth as $$
+begin
+  if not exists (
+    select 1 from public.nexora_devices d
+    where d.id=p_device_id and (
+      exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+      or exists(select 1 from public.nexora_business_members m where m.business_id=d.business_id and m.user_id=auth.uid() and m.role='manager')
+    )
+  ) then raise exception 'You do not manage this device'; end if;
+  update public.nexora_devices
+  set device_name=left(coalesce(nullif(trim(p_device_name),''),device_name),100),
+      status=case when p_status in ('active','retired') then p_status else status end
+  where id=p_device_id;
+end; $$;
+
+create or replace function public.nexora_manager_enroll_device(
+  p_device_id uuid, p_enrolled boolean
+) returns void language plpgsql security definer set search_path=public,auth as $$
+begin
+  if not exists (
+    select 1 from public.nexora_devices d
+    where d.id=p_device_id and (
+      exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+      or exists(select 1 from public.nexora_business_members m where m.business_id=d.business_id and m.user_id=auth.uid() and m.role='manager')
+    )
+  ) then raise exception 'You do not manage this device'; end if;
+  update public.nexora_devices set enrolled=coalesce(p_enrolled,false) where id=p_device_id;
+end; $$;
+revoke all on function public.nexora_manager_update_device(uuid,text,text) from public,anon;
+revoke all on function public.nexora_manager_enroll_device(uuid,boolean) from public,anon;
+grant execute on function public.nexora_manager_update_device(uuid,text,text) to authenticated;
+grant execute on function public.nexora_manager_enroll_device(uuid,boolean) to authenticated;
