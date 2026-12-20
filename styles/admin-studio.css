@@ -9,3 +9,16 @@
 .admin-device-info small{display:block;color:#73839a;font-size:10px;margin-top:4px;overflow-wrap:anywhere}
 .admin-device-row select{border:1px solid #d6e0ed;border-radius:9px;padding:8px;background:#fbfdff;color:#263b58;font-size:11px}
 @media(max-width:700px){.admin-device-row{flex-wrap:wrap}.admin-device-info{min-width:calc(100% - 60px)}.admin-device-row select{margin-left:52px}}
+
+/* Keep the Admin Studio workspace scrollable inside the app window */
+.admin-studio{height:100%;min-height:0;max-height:100%;overflow:hidden}
+.admin-main{min-height:0;height:100%;overflow:hidden}
+.admin-content{flex:1 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding-bottom:48px;-webkit-overflow-scrolling:touch}
+.admin-editor{min-height:min-content;margin-bottom:20px}
+.admin-editor>label{min-width:0}
+.admin-editor textarea{max-width:100%}
+.admin-form-grid{min-width:0}
+.admin-form-grid label{min-width:0}
+.admin-content::-webkit-scrollbar{width:10px}
+.admin-content::-webkit-scrollbar-thumb{background:#b8c8dd;border:3px solid #f4f7fc;border-radius:20px}
+@media(max-width:700px){.admin-content{padding-bottom:64px}.admin-editor{padding:16px}}
