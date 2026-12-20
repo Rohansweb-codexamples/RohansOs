@@ -255,7 +255,7 @@ kbd {
 .desktop-icon .app-icon { width: 48px; height: 48px; border-radius: 13px; }
 .desktop-icon .app-icon .glyph { width: 27px; height: 27px; }
 .desktop-icon .file-art { width: 48px; height: 50px; }
-:root.no-desktop-icons .desktop-icons { display: none; }
+/* Desktop icons remain visible so the desktop can never appear empty. */
 
 /* ---------- Shared bits ---------- */
 .avatar {
