@@ -903,3 +903,5 @@ kbd {
 .start-user{background:rgba(255,151,99,.06);padding:14px 24px;border-top-color:rgba(255,180,135,.14)}
 .start-button .rohan-mark{box-shadow:0 5px 18px rgba(255,112,72,.4)}
 @media(max-width:720px){.launcher-brand{padding:16px 16px 0}.launcher-brand-tag{display:none}.start-search{margin:14px 16px 0}}
+
+.company-brand-logo{width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;flex:0 0 auto}
