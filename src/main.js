@@ -5,7 +5,7 @@ import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
 import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy, cloudGetDesktopSnapshot, cloudSaveDesktopSnapshot } from './system/cloud.js';
-import { installProject, uninstallProject } from './system/custom-apps.js';
+import { installProject, uninstallProject, getCustomAppsSnapshot, restoreCustomAppsSnapshot } from './system/custom-apps.js';
 
 applySettings();
 initWindowManager();
@@ -25,6 +25,7 @@ function localDesktopSnapshot() {
   return {
     settings,
     filesystem: getFilesystemSnapshot(),
+    customApps: getCustomAppsSnapshot(),
     saved_at: new Date().toISOString()
   };
 }
@@ -59,6 +60,7 @@ async function initialiseDesktopSync(user) {
         deviceName: getSettings().deviceName
       });
       restoreFilesystemSnapshot(latest.backup_data.filesystem);
+      if (latest.backup_data.customApps) restoreCustomAppsSnapshot(latest.backup_data.customApps);
       document.documentElement.dataset.cloudSync = 'synced';
       toast('Your Nexora desktop has been synced');
     } else {
