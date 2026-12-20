@@ -198,7 +198,7 @@ export const settingsApp = {
         `)}
         ${card('Nexora account', 'cloud', `
           <div class="nexora-account-status" id="nexoraAccountStatus">Checking Nexora account…</div>
-          <div class="nexora-account-summary"><div><b>One account. Your Nexora apps.</b><small>Connect your RohanOS PC to your Nexora identity, backups and published apps.</small></div><button class="btn primary" id="nexoraOpenAuth">Connect Nexora</button></div>
+          <div class="nexora-account-summary"><div><b>One account. Your Nexora apps.</b><small>Connect your RohanOS PC to your Nexora identity, backups and published apps.</small></div><div class="button-row"><a class="btn" href="account.html" target="_blank" rel="noopener">Manage Nexora account</a><button class="btn primary" id="nexoraOpenAuth">Connect Nexora</button></div></div>
           <div class="nexora-auth-window" id="nexoraAuthWindow" hidden>
             <button class="nexora-auth-backdrop" id="nexoraAuthBackdrop" aria-label="Close sign in"></button>
             <section class="nexora-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="nexoraAuthTitle">
