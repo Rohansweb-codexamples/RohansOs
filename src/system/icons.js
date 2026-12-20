@@ -43,6 +43,9 @@ const GLYPHS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>',
   music: '<path d="M9 18V6.5l10-2v11.2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.7" r="2.5"/>',
+  play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M7 5h4v14H7zM15 5h4v14h-4z" fill="currentColor" stroke="none"/>',
+  shuffle: '<path d="m16 3 5 4-5 4M3 7h2.5c4.5 0 5.5 10 10 10H21M16 13l5 4-5 4M3 17h2.5c1.4 0 2.4-1.1 3.3-2.6M14.2 9.6c.5-.9 1.1-1.6 2.3-1.6H21"/>',
   video: '<rect x="3" y="5.5" width="18" height="13" rx="2.4"/><path d="m10 9.5 5 2.5-5 2.5z"/>',
   user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/>',
   palette: '<path d="M12 3.5c-4.7 0-8.5 3.5-8.5 7.8 0 3 2.4 5.2 5.2 5.2h1.6c1 0 1.7.8 1.7 1.8 0 .5-.2.9-.5 1.3-.4.5-.6 1-.6 1.6 0 .7.6 1.3 1.4 1.3 4.9 0 8.2-4.2 8.2-9.2 0-5.2-3.9-9.8-8.5-9.8z"/><circle cx="8" cy="10" r=".9"/><circle cx="12" cy="8" r=".9"/><circle cx="16" cy="10.5" r=".9"/>',
@@ -76,7 +79,7 @@ export function glyph(name, cls = '') {
 }
 
 const APP_GLYPHS = {
-  files: 'folder', browser: 'globe', notes: 'notes', calculator: 'calculator',
+  files: 'folder', browser: 'globe', notes: 'notes', calculator: 'calculator', 'media-player': 'music',
   settings: 'gear', terminal: 'terminal', paint: 'paint', photos: 'photos',
   notepad: 'notepad', thispc: 'monitor', recycle: 'recycle', 'app-store': 'store', 'developer-studio': 'developer', 'admin-studio': 'shield', developer: 'developer'
 };
