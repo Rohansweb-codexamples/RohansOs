@@ -137,3 +137,16 @@ To enable this feature, run the latest complete `supabase/schema.sql` in the Sup
 The browser now has an in-app settings centre with Ocean, Midnight, Light, Sunset and Forest themes, search engine selection, quick-link controls, cookie information and a built-in extension manager. The built-in extensions currently manage Nexora's start page and browser preferences; Chrome Web Store extensions and arbitrary third-party extension scripts are not supported by the embedded browser.
 
 For safety, external sites remain sandboxed inside RohanOS. This means Nexora cannot inspect or delete cookies belonging to other websites. The cookie panel can clear readable first-party RohanOS cookies only. Use **Open in browser tab** to open a website in Chrome with its normal cookie storage, sign-in and site settings. Chrome controls third-party and HttpOnly cookies.
+
+### Nexora email verification and account centre
+
+New Nexora registrations send their confirmation email to `/email-verified.html`. After confirmation, the page links to `/account.html`, where users can sign in and manage their display name, email address, password and active session. Password reset emails return to the account centre.
+
+In the Supabase dashboard, open **Authentication → URL Configuration** and add your deployed RohanOS origin as the Site URL (for example, `https://rohansos.vercel.app`). Add these Redirect URLs to the allow list:
+
+- `https://rohansos.vercel.app/email-verified.html`
+- `https://rohansos.vercel.app/account.html`
+
+If you use a different deployment domain, add the matching URLs for that domain too. Keep email confirmation enabled in Supabase Authentication if you want registrations to require verified email addresses. The confirmation email template should use Supabase's standard confirmation URL so the token is validated by Supabase before redirecting back to RohanOS.
+
+Open the account centre at `/account.html`, or from **RohanOS Settings → Accounts → Manage Nexora account**.
