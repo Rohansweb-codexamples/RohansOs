@@ -1,6 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser } from './cloud.js';
 
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -10,6 +11,7 @@ const STEPS = [
   { id: 'region', label: 'Region' },
   { id: 'network', label: 'Network' },
   { id: 'account', label: 'Account' },
+  { id: 'nexora', label: 'Nexora' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'ready', label: 'Ready' }
@@ -114,6 +116,26 @@ function stepAccount() {
     <div class="setup-field-error" id="setupPinError"></div>`;
 }
 
+function stepNexora() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · NEXORA ACCOUNT</span>
+    <h1>Connect your Nexora account</h1>
+    <p class="setup-lead">Sign in once to connect this RohanOS PC to your Nexora apps, App Store, backups and account.</p>
+    <div class="setup-nexora-box">
+      <div class="setup-nexora-mark">N</div>
+      <div><b>One Nexora account across your devices</b><small>You can skip this and connect later in Settings → Accounts.</small></div>
+    </div>
+    ${cloudConfigured() ? `
+      <div class="setup-fields">
+        <label>Nexora email<input id="setupNexoraEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label>Nexora password<input id="setupNexoraPassword" type="password" autocomplete="current-password" placeholder="Your Nexora password"></label>
+      </div>
+      <div class="setup-nexora-actions"><button class="btn primary" type="button" id="setupNexoraSignIn">Sign in</button><button class="btn" type="button" id="setupNexoraCreate">Create Nexora account</button></div>
+    ` : `<div class="setup-hint">Nexora cloud isn't connected yet. You can finish setup and connect it later in Settings.</div>`}
+    <div class="setup-nexora-status" id="setupNexoraStatus">Not connected · This step is optional.</div>
+    <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account.</div>`;
+}
+
 function stepPrivacy() {
   const privacy = draft.privacy;
   const items = [
@@ -158,10 +180,11 @@ function stepReady() {
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
       <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
       <div><span>Sign-in</span><b>RohanOS PIN</b></div>
+      <div><span>Nexora</span><b>${draft.nexoraConnected ? 'Connected' : 'Can connect later'}</b></div>
     </div>`;
 }
 
-const STEP_VIEWS = [stepWelcome, stepRegion, stepNetwork, stepAccount, stepPrivacy, stepAppearance, stepReady];
+const STEP_VIEWS = [stepWelcome, stepRegion, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
 
 function renderSetup() {
   const screen = el('#setupScreen');
@@ -214,6 +237,44 @@ function renderSetup() {
       if (avatar) avatar.textContent = (nameInput.value.trim() || 'R').charAt(0).toUpperCase();
     };
   }
+  const nexoraStatus = el('#setupNexoraStatus');
+  const nexoraEmail = el('#setupNexoraEmail');
+  const nexoraPassword = el('#setupNexoraPassword');
+  const nexoraSignIn = el('#setupNexoraSignIn');
+  const nexoraCreate = el('#setupNexoraCreate');
+  if (nexoraSignIn) nexoraSignIn.onclick = async () => {
+    if (!nexoraEmail.value.trim() || !nexoraPassword.value) { if (nexoraStatus) nexoraStatus.textContent = 'Enter your Nexora email and password.'; return; }
+    nexoraSignIn.disabled = true; nexoraSignIn.textContent = 'Signing in…';
+    try {
+      const user = await cloudSignIn(nexoraEmail.value, nexoraPassword.value);
+      draft.nexoraConnected = true;
+      if (nexoraStatus) nexoraStatus.textContent = 'Connected as ' + (user?.email || nexoraEmail.value.trim());
+      nexoraSignIn.textContent = 'Signed in';
+    } catch (error) {
+      if (nexoraStatus) nexoraStatus.textContent = error.message || 'Could not sign in to Nexora.';
+      nexoraSignIn.disabled = false; nexoraSignIn.textContent = 'Sign in';
+    }
+  };
+  if (nexoraCreate) nexoraCreate.onclick = async () => {
+    if (!nexoraEmail.value.trim() || !nexoraPassword.value) { if (nexoraStatus) nexoraStatus.textContent = 'Enter an email and password to create your account.'; return; }
+    nexoraCreate.disabled = true; nexoraCreate.textContent = 'Creating…';
+    try {
+      const result = await cloudSignUp(nexoraEmail.value, nexoraPassword.value, draft.userName);
+      if (result.session) {
+        draft.nexoraConnected = true;
+        if (nexoraStatus) nexoraStatus.textContent = 'Your Nexora account is connected.';
+      } else if (nexoraStatus) nexoraStatus.textContent = 'Account created. Check your email to confirm it, then sign in.';
+    } catch (error) {
+      if (nexoraStatus) nexoraStatus.textContent = error.message || 'Could not create your Nexora account.';
+    } finally { nexoraCreate.disabled = false; nexoraCreate.textContent = 'Create Nexora account'; }
+  };
+  if (nexoraStatus && cloudConfigured()) cloudUser().then(user => {
+    if (user && nexoraStatus.isConnected) {
+      draft.nexoraConnected = true;
+      nexoraStatus.textContent = 'Already connected as ' + (user.email || 'your Nexora account');
+      if (nexoraSignIn) { nexoraSignIn.disabled = true; nexoraSignIn.textContent = 'Signed in'; }
+    }
+  }).catch(() => {});
   const pinInput = el('#setupPin');
   if (pinInput) {
     pinInput.oninput = () => {
