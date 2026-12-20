@@ -1,6 +1,7 @@
 import { glyph } from '../../src/system/icons.js';
 import { cloudConfigured, cloudListProjects, cloudAdminListSystemApps } from '../../src/system/cloud.js';
 import { getProjects, installProject, getInstalledIds, uninstallProject } from '../../src/system/custom-apps.js';
+import { VFS } from '../../src/system/fs.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 export const appStoreApp = {
   id: 'app-store', name: 'App Store', icon: 'store', width: 1000, height: 680,
@@ -36,13 +37,10 @@ export const appStoreApp = {
           files: item.files || {}, publisher: item.metadata?.creator || 'Independent developer',
           createdWith: 'Nexora Developer Studio'
         };
-        const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/vnd.nexora.app+json' });
-        const link = document.createElement('a'), href = URL.createObjectURL(blob);
-        link.href = href;
-        link.download = String(item.name || 'nexora-app').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.nexapp';
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(href), 1500);
-        api.toast('App package downloaded. Open Install from file to set it up.');
+        const filename = String(item.name || 'nexora-app').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.nexapp';
+        VFS.create('downloads', { name: filename, type: 'file', kind: 'package', content: JSON.stringify(pack, null, 2) });
+        installProject({ ...item, id: item.id, kind: 'app', files: item.files || {}, metadata: item.metadata || {}, published: true });
+        api.toast(item.name + ' saved to RohanOS Downloads and installed.');
         render();
       });
       root.querySelector('#marketFoot').textContent = cloudConfigured() ? 'Connected to the Nexora app catalogue. Downloaded packages can also be installed offline.' : 'Install a .nexapp package from your device, or connect to the Nexora cloud catalogue.';
