@@ -8,6 +8,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const STEPS = [
   { id: 'welcome', label: 'Welcome' },
+  { id: 'use', label: 'Personal or business' },
   { id: 'region', label: 'Region' },
   { id: 'network', label: 'Network' },
   { id: 'account', label: 'Account' },
@@ -69,6 +70,24 @@ function stepWelcome() {
       <li><span>${glyph('apps')}</span>Apps, Terminal, Paint, Photos and a browser</li>
       <li><span>${glyph('palette')}</span>Wallpaper, accent colour, taskbar and accessibility settings</li>
     </ul>`;
+}
+
+function stepUse() {
+  return `
+    <span class="setup-kicker">STEP ${step + 1} · YOUR ROHANOS SPACE</span>
+    <h1>How will you use RohanOS?</h1>
+    <p class="setup-lead">Choose the home screen and workspace that best fits you. You can change this later in Settings.</p>
+    <div class="setup-use-grid">
+      <button type="button" class="setup-use-card${draft.accountType === 'personal' ? ' selected' : ''}" data-setup-use="personal">
+        <span class="setup-use-art personal">${glyph('home')}</span>
+        <b>Personal</b><small>Your own apps, files, photos and everyday projects.</small><span class="setup-use-check">${glyph('check')}</span>
+      </button>
+      <button type="button" class="setup-use-card${draft.accountType === 'business' ? ' selected' : ''}" data-setup-use="business">
+        <span class="setup-use-art business">${glyph('building')}</span>
+        <b>Business</b><small>A work-focused home with Nexora Business tools and organisation access.</small><span class="setup-use-check">${glyph('check')}</span>
+      </button>
+    </div>
+    <div class="setup-hint">Business features require a Nexora Business account or an invitation from your administrator.</div>`;
 }
 
 function stepRegion() {
@@ -174,7 +193,7 @@ function stepReady() {
     <h1>You're all set, ${draft.userName}</h1>
     <p class="setup-lead">RohanOS is ready to finish setting up your desktop. This only takes a moment.</p>
     <div class="setup-summary">
-      <div><span>Account</span><b>${draft.userName}</b></div>
+      <div><span>Workspace</span><b>${draft.accountType === 'business' ? 'Business' : 'Personal'}</b></div>\n      <div><span>Account</span><b>${draft.userName}</b></div>
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
@@ -184,7 +203,7 @@ function stepReady() {
     </div>`;
 }
 
-const STEP_VIEWS = [stepWelcome, stepRegion, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
+const STEP_VIEWS = [stepWelcome, stepUse, stepRegion, stepNetwork, stepAccount, stepNexora, stepPrivacy, stepAppearance, stepReady];
 
 function renderSetup() {
   const screen = el('#setupScreen');
@@ -196,7 +215,7 @@ function renderSetup() {
   el('#setupNext').textContent = step === STEPS.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : 'Continue';
   el('#setupSteps').innerHTML = STEPS.map((item, index) => `<li class="setup-step${index === step ? ' active' : index < step ? ' done' : ''}"><span class="setup-step-num">${index < step ? '✓' : index + 1}</span><span>${item.label}</span></li>`).join('');
 
-  screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
+  screen.querySelectorAll('[data-setup-use]').forEach(button => {\n    button.onclick = () => {\n      draft.accountType = button.dataset.setupUse;\n      screen.querySelectorAll('[data-setup-use]').forEach(other => other.classList.toggle('selected', other === button));\n    };\n  });\n  screen.querySelectorAll('[data-setup-avatar]').forEach(button => {
     button.onclick = () => {
       draft.avatarColor = button.dataset.setupAvatar;
       const avatar = el('#setupAvatar');
@@ -304,7 +323,7 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), privacy: { ...getSettings().privacy } };
+  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy } };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
