@@ -204,7 +204,7 @@ export async function cloudAdminAddBusinessMember(businessId, userId, role = 'me
 export async function cloudListManagedDevices() {
   const client = await getCloudClient();
   const { data, error } = await client.from('nexora_devices')
-    .select('id,user_id,business_id,device_name,last_seen,status,metadata')
+    .select('id,user_id,business_id,device_name,last_seen,status,metadata,enrolled')
     .order('last_seen', { ascending: false });
   if (error) throw error;
   return data || [];
