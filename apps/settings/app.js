@@ -198,10 +198,18 @@ export const settingsApp = {
         `)}
         ${card('Nexora account', 'cloud', `
           <div class="nexora-account-status" id="nexoraAccountStatus">Checking Nexora account…</div>
-          <label class="nexora-auth-field">Email address<input class="text-input" id="nexoraEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
-          <label class="nexora-auth-field">Password<input class="text-input" id="nexoraPassword" type="password" autocomplete="current-password" placeholder="Your Nexora password"></label>
-          <div class="button-row"><button class="btn primary" id="nexoraLogin">Sign in</button><button class="btn" id="nexoraCreate">Create account</button><button class="btn" id="nexoraLogout" hidden>Sign out</button></div>
-          <p class="card-note">Use one Nexora account across RohanOS devices. Supabase securely handles your password.</p>
+          <div class="nexora-account-summary"><div><b>One account. Your Nexora apps.</b><small>Connect your RohanOS PC to your Nexora identity, backups and published apps.</small></div><button class="btn primary" id="nexoraOpenAuth">Connect Nexora</button></div>
+          <div class="nexora-auth-window" id="nexoraAuthWindow" hidden>
+            <button class="nexora-auth-backdrop" id="nexoraAuthBackdrop" aria-label="Close sign in"></button>
+            <section class="nexora-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="nexoraAuthTitle">
+              <header><div><span>NEXORA ACCOUNT</span><h2 id="nexoraAuthTitle">Sign in to Nexora</h2></div><button class="tool-btn" id="nexoraAuthClose" aria-label="Close">×</button></header>
+              <p>Use your Nexora account to connect this RohanOS PC.</p>
+              <label class="nexora-auth-field">Email address<input class="text-input" id="nexoraEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+              <label class="nexora-auth-field">Password<input class="text-input" id="nexoraPassword" type="password" autocomplete="current-password" placeholder="Your Nexora password"></label>
+              <div class="button-row"><button class="btn primary" id="nexoraLogin">Sign in</button><button class="btn" id="nexoraCreate">Create account</button><button class="btn" id="nexoraLogout" hidden>Sign out</button></div>
+              <div class="nexora-auth-foot">Your password is handled securely by Nexora authentication.</div>
+            </section>
+          </div>
           <div class="button-row"><button class="btn" id="nexoraBackup">Back up this device</button><button class="btn" id="nexoraRestore">Restore backup</button></div>
           <div id="nexoraBackupStatus" class="card-note"></div>
         `)}
@@ -446,13 +454,19 @@ export const settingsApp = {
         const email = content.querySelector('#nexoraEmail');
         const password = content.querySelector('#nexoraPassword');
         const backupStatus = content.querySelector('#nexoraBackupStatus');
+        const authWindow = content.querySelector('#nexoraAuthWindow');
+        const openAuth = content.querySelector('#nexoraOpenAuth');
+        const closeAuth = () => { if (authWindow) authWindow.hidden = true; };
+        openAuth.onclick = () => { if (authWindow) authWindow.hidden = false; };
+        content.querySelector('#nexoraAuthClose').onclick = closeAuth;
+        content.querySelector('#nexoraAuthBackdrop').onclick = closeAuth;
         const setStatus = message => { if (status) status.textContent = message; };
         const registerDevice = async () => {
           let deviceKey = localStorage.getItem('rohanos.device.key');
           if (!deviceKey) { deviceKey = crypto.randomUUID(); localStorage.setItem('rohanos.device.key', deviceKey); }
           await cloudRegisterDevice(deviceKey, getSettings().deviceName || 'RohanOS device', { platform: navigator.platform || 'web', userAgent: navigator.userAgent });
         };
-        if (!cloudConfigured()) setStatus('Connect Supabase in Developer Studio → Cloud & domains first.');
+        if (!cloudConfigured()) { setStatus('Nexora sign-in is not available right now.'); if (openAuth) openAuth.disabled = true; }
         else cloudUser().then(async user => {
           if (!user) { setStatus('Not signed in · Sign in or create a Nexora account.'); return; }
           const profile = await cloudGetProfile();
@@ -464,11 +478,12 @@ export const settingsApp = {
           if (login) login.hidden = true;
           if (create) create.hidden = true;
           if (logout) logout.hidden = false;
+          if (openAuth) openAuth.textContent = 'Manage Nexora account';
           const role = content.querySelector('#nexoraRole');
           if (role) role.textContent = 'Nexora account · ' + (profile?.role === 'admin' ? 'Administrator' : memberships.some(item => item.role === 'manager') ? 'Business manager' : memberships.length ? 'Business member' : 'Standard user');
         }).catch(error => setStatus(error.message));
         login.onclick = async () => {
-          try { login.disabled = true; await cloudSignIn(email.value, password.value); await registerDevice(); toast('Signed in to Nexora'); renderSection(); }
+          try { login.disabled = true; await cloudSignIn(email.value, password.value); await registerDevice(); toast('Signed in to Nexora'); closeAuth(); renderSection(); }
           catch (e) { setStatus(e.message); login.disabled = false; }
         };
         create.onclick = async () => {
