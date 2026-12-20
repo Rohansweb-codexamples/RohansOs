@@ -12,7 +12,6 @@ const SECTIONS = [
   { id: 'time', label: 'Time & language', icon: 'clock' },
   { id: 'accessibility', label: 'Accessibility', icon: 'accessibility' },
   { id: 'privacy', label: 'Privacy & security', icon: 'shield' },
-  { id: 'update', label: 'Windows Update', icon: 'update' },
   { id: 'about', label: 'About', icon: 'info' }
 ];
 
@@ -260,7 +259,7 @@ export const settingsApp = {
 
     function sectionPrivacy() {
       return `
-        ${pageHead('Privacy & security', 'Control what this desktop remembers and shares.')}
+        ${pageHead('Privacy & security', 'Control what RohanOS remembers and shares.')}
         ${card('Permissions', 'shield', `
           ${toggle('privacy.location', 'Location', 'Allow apps to use an approximate location.')}
           ${toggle('privacy.diagnostics', 'Diagnostic data', 'Send optional usage data to improve RohanOS.')}
@@ -273,7 +272,7 @@ export const settingsApp = {
           <p class="card-note">Your files and settings are not affected by clearing activity history.</p>
         `)}
         ${card('Security', 'lock', `
-          <p class="card-note">RohanOS runs entirely in your browser. There is no server account, so nothing leaves this device.</p>
+          <p class="card-note">RohanOS stores your desktop locally and uses your Nexora account when you choose to connect cloud features.</p>
         `)}`;
     }
 
@@ -302,9 +301,9 @@ export const settingsApp = {
       const used = storageUsage();
       const specs = [
         ['Device name', s.deviceName],
-        ['Edition', 'RohanOS 11 Blue Glass'],
+        ['Edition', 'RohanOS'],
         ['Version', '1.0'],
-        ['Build', '22631.4890'],
+        ['Build', 'RohanOS Web Edition'],
         ['Processor', `${navigator.hardwareConcurrency || 8} logical processors`],
         ['Installed RAM', `${navigator.deviceMemory || 8} GB`],
         ['Display', `${window.screen.width} × ${window.screen.height}`],
@@ -312,12 +311,12 @@ export const settingsApp = {
         ['Storage used', formatBytes(used)]
       ];
       return `
-        ${pageHead('About', 'Device specifications and RohanOS information.')}
+        ${pageHead('About RohanOS', 'Your own desktop environment, built around Nexora.')}
         ${card('Device specifications', 'monitor', `
           <div class="spec-list">${specs.map(([label, value]) => `<div class="spec-row"><span>${label}</span><b>${value}</b></div>`).join('')}</div>
         `)}
         ${card('RohanOS', 'info', `
-          <div class="about-hero"><span class="windows-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS 11</b><small>Blue glass edition · Built for the web</small></div></div>
+          <div class="about-hero"><span class="windows-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS</b><small>Blue glass edition · Built for the web</small></div></div>
           <div class="button-row"><button class="btn" id="copySpecs">${glyph('copy')}Copy device info</button></div>
         `)}
         ${card('Reset this PC', 'restart', `
@@ -334,7 +333,6 @@ export const settingsApp = {
       time: sectionTime,
       accessibility: sectionAccessibility,
       privacy: sectionPrivacy,
-      update: sectionUpdate,
       about: sectionAbout
     };
 
