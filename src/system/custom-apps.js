@@ -88,3 +88,16 @@ export function projectDocument(project) {
   }
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'+headBits+css+'</head><body>'+html+js+'</body></html>';
 }
+
+
+/** Export and restore the user's installed app library for Nexora device sync. */
+export function getCustomAppsSnapshot() {
+  return { projects: getProjects(), installedIds: getInstalledIds() };
+}
+export function restoreCustomAppsSnapshot(snapshot) {
+  if (!snapshot || !Array.isArray(snapshot.projects) || !Array.isArray(snapshot.installedIds)) return;
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(snapshot.projects));
+  localStorage.setItem(INSTALLED_KEY, JSON.stringify(snapshot.installedIds));
+  document.dispatchEvent(new CustomEvent('rohanos:projects'));
+  document.dispatchEvent(new CustomEvent('rohanos:apps'));
+}
