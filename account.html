@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f47721"><title>Nexora account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/nexora-account.css">
+</head>
+<body>
+<main class="shell account-shell">
+  <a class="brand" href="index.html"><span class="brand-mark">N</span><span>NEXORA</span></a>
+  <section class="account-layout">
+    <aside class="account-side"><p class="eyebrow">ACCOUNT CENTRE</p><h1>Your Nexora.</h1><p>Manage your identity, sign-in details and account security in one place.</p><div class="side-orb"></div><a href="index.html">Back to RohanOS</a></aside>
+    <section class="account-main">
+      <header class="account-heading"><div><p class="eyebrow">PERSONAL ACCOUNT</p><h2>Account management</h2><p class="muted">Your details are stored securely with Nexora.</p></div><span class="avatar" id="avatar">N</span></header>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="loading" class="loading">Loading your Nexora account…</div>
+      <div id="signedOut" hidden class="signed-out"><h3>Sign in to manage your account</h3><p>Use the email and password connected to your Nexora account.</p><label>Email address<input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"></label><label>Password<input id="loginPassword" type="password" autocomplete="current-password"></label><button class="primary-action" id="loginButton">Sign in</button><button class="text-action" id="resetFromLogin">Forgot password?</button></div>
+      <div id="accountContent" hidden>
+        <section class="account-card"><div class="card-heading"><div><h3>Profile information</h3><p>Your name and Nexora email address.</p></div><span class="status-pill" id="verifiedStatus">Checking</span></div><div class="field-grid"><label>Display name<input id="displayName" maxlength="80" placeholder="Your name"></label><label>Email address<input id="emailAddress" type="email" disabled></label></div><button class="secondary-action" id="saveProfile">Save profile</button><p class="hint">Changing your email sends a confirmation link to the new address.</p></section>
+        <section class="account-card"><h3>Change email</h3><p>We'll ask you to verify your new email before it becomes your sign-in address.</p><label>New email address<input id="newEmail" type="email" autocomplete="email" placeholder="new@example.com"></label><button class="secondary-action" id="changeEmail">Update email</button></section>
+        <section class="account-card"><h3>Password and security</h3><p>Choose a strong password that you do not use elsewhere.</p><label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label><label>Confirm new password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again"></label><button class="secondary-action" id="changePassword">Change password</button><button class="text-action" id="sendReset">Email me a password reset link</button></section>
+        <section class="account-card account-bottom"><div><h3>Signed-in session</h3><p id="sessionEmail"></p><p class="hint">Signing out disconnects this browser from Nexora cloud features.</p></div><button class="danger-action" id="signOut">Sign out</button></section>
+      </div>
+      <p class="page-foot"><a href="index.html">RohanOS</a> · Nexora Account Centre</p>
+    </section>
+  </section>
+</main>
+<script type="module" src="src/nexora-account.js"></script>
+</body>
+</html>
