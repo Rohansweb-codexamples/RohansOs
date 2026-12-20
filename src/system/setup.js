@@ -105,7 +105,7 @@ function stepRegion() {
   return `
     <span class="setup-kicker">STEP ${step + 1} · REGION</span>
     <h1>Set your region</h1>
-    <p class="setup-lead">Choose the country and keyboard layout RohanOS should use for dates, numbers and typing.</p>
+    <p class="setup-lead">Choose the country or region RohanOS should use for dates, numbers and regional formats.</p>
     <div class="setup-fields">
       <label>Country or region<select id="setupRegion">${REGIONS.map(([code, label]) => `<option value="${code}"${draft.region === code ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
     </div>
