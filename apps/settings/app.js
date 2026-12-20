@@ -3,6 +3,7 @@ import { glyph } from '../../src/system/icons.js';
 import { toast, confirmDialog, escapeHtml, clearNotifications } from '../../src/system/ui.js';
 import { VFS } from '../../src/system/fs.js';
 import { APP_REGISTRY } from '../../src/system/apps.js';
+import { replaySetup } from '../../src/system/setup.js';
 import { cloudConfigured, cloudSignIn, cloudSignUp, cloudSignOut, cloudUser, cloudGetProfile, cloudSaveBackup, cloudListBackups, cloudRestoreBackup, cloudRegisterDevice, cloudListBusinessMemberships } from '../../src/system/cloud.js';
 
 const SECTIONS = [
@@ -300,6 +301,10 @@ export const settingsApp = {
           <div class="about-hero"><span class="rohan-mark big"><i></i><i></i><i></i><i></i></span><div><b>RohanOS</b><small>Blue glass edition · Built for the web</small></div></div>
           <div class="button-row"><button class="btn" id="copySpecs">${glyph('copy')}Copy device info</button></div>
         `)}
+        ${card('Setup experience', 'palette', `
+          <p class="card-note">Run the first-time setup again to review your country, keyboard, account, privacy and appearance choices. Your existing files and apps will be kept.</p>
+          <div class="button-row"><button class="btn" id="replaySetup">${glyph('palette')}Run setup again</button></div>
+        `)}
         ${card('Reset this PC', 'restart', `
           <p class="card-note">Removes your files, apps and settings from this browser and starts setup again.</p>
           <div class="button-row"><button class="btn danger" id="resetPc">${glyph('restart')}Reset this PC</button></div>
@@ -563,6 +568,10 @@ export const settingsApp = {
       }
 
       if (section === 'about') {
+        content.querySelector('#replaySetup').onclick = async () => {
+          const ok = await confirmDialog({ title: 'Run setup again?', message: 'RohanOS will reopen the setup experience. Your existing files, apps and settings will be kept; you can review the setup choices again.', confirmText: 'Run setup' });
+          if (ok) replaySetup();
+        };
         content.querySelector('#copySpecs').onclick = () => {
           const s = getSettings();
           const text = `RohanOS\nDevice: ${s.deviceName}\nVersion 1.0 (Build 22631.4890)\nProcessor: ${navigator.hardwareConcurrency || 8} logical processors\nRAM: ${navigator.deviceMemory || 8} GB`;
