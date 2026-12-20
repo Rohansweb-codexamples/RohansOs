@@ -324,3 +324,60 @@ drop policy if exists "Users can delete their RohanOS project files" on storage.
 create policy "Users can delete their RohanOS project files"
 on storage.objects for delete to authenticated
 using (bucket_id = 'rohanos-projects' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- Nexora Business device enrolment, app assignment and company branding.
+alter table public.nexora_devices add column if not exists enrolled boolean not null default false;
+
+create table if not exists public.nexora_business_settings (
+  business_id uuid primary key references public.nexora_businesses(id) on delete cascade,
+  brand_name text not null default '',
+  logo_url text,
+  wallpaper_url text,
+  allowed_apps text[] not null default '{}',
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table public.nexora_business_settings enable row level security;
+drop policy if exists "Business members can read their business settings" on public.nexora_business_settings;
+create policy "Business members can read their business settings"
+on public.nexora_business_settings for select to authenticated
+using (public.nexora_is_admin() or public.nexora_is_business_manager(business_id));
+drop policy if exists "Business managers manage their business settings" on public.nexora_business_settings;
+create policy "Business managers manage their business settings"
+on public.nexora_business_settings for all to authenticated
+using (public.nexora_is_admin() or public.nexora_is_business_manager(business_id))
+with check (public.nexora_is_admin() or public.nexora_is_business_manager(business_id));
+grant select, insert, update on public.nexora_business_settings to authenticated;
+
+create or replace function public.nexora_manager_enroll_device(p_device_id uuid,p_enrolled boolean)
+returns void language plpgsql security definer set search_path=public,auth as $nexora$
+declare v_business uuid;
+begin
+  select business_id into v_business from public.nexora_devices where id=p_device_id;
+  if v_business is null or (not public.nexora_is_admin() and not public.nexora_is_business_manager(v_business)) then
+    raise exception 'You do not manage this device';
+  end if;
+  update public.nexora_devices set enrolled=coalesce(p_enrolled,false) where id=p_device_id;
+end $nexora$;
+revoke all on function public.nexora_manager_enroll_device(uuid,boolean) from public;
+grant execute on function public.nexora_manager_enroll_device(uuid,boolean) to authenticated;
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('nexora-business-branding','nexora-business-branding',true,5242880,array['image/png','image/jpeg','image/webp','image/svg+xml'])
+on conflict (id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/png','image/jpeg','image/webp','image/svg+xml'];
+drop policy if exists "Business managers upload company branding" on storage.objects;
+create policy "Business managers upload company branding"
+on storage.objects for insert to authenticated
+with check (bucket_id='nexora-business-branding' and (
+  public.nexora_is_admin() or public.nexora_is_business_manager(((storage.foldername(name))[1])::uuid)
+));
+drop policy if exists "Business managers update company branding" on storage.objects;
+create policy "Business managers update company branding"
+on storage.objects for update to authenticated
+using (bucket_id='nexora-business-branding' and (
+  public.nexora_is_admin() or public.nexora_is_business_manager(((storage.foldername(name))[1])::uuid)
+))
+with check (bucket_id='nexora-business-branding' and (
+  public.nexora_is_admin() or public.nexora_is_business_manager(((storage.foldername(name))[1])::uuid)
+));
