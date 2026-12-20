@@ -101,7 +101,7 @@ export const appStoreApp = {
     });
     async function refresh() {
       if (!cloudConfigured()) { render(); return; }
-      try { const [published, defaults] = await Promise.all([cloudListProjects({ store: true }), cloudAdminListSystemApps()]); online = [...published, ...defaults.map(item => ({ id: 'system-' + item.id, name: item.name, slug: item.id, kind: 'app', files: item.package || {}, metadata: { description: item.description, creator: 'Nexora', iconUrl: item.icon_url, permissions: item.package?.permissions || {} }, published: true, systemDefault: true }))]; render(); }
+      try { const [published, defaults] = await Promise.all([cloudListProjects({ store: true }), cloudAdminListSystemApps()]); online = [...published, ...defaults.filter(item => item.enabled !== false).map(item => ({ id: 'system-' + item.id, name: item.name, slug: item.id, kind: 'app', files: item.package || {}, metadata: { description: item.description, creator: 'Nexora', iconUrl: item.icon_url, permissions: item.package?.permissions || {} }, published: true, systemDefault: true }))]; render(); }
       catch (error) { root.querySelector('#marketFoot').textContent = error.message; render(); }
     }
     root.querySelector('#marketRefresh').onclick = refresh;
