@@ -1,4 +1,5 @@
 import { glyph } from '../../src/system/icons.js';
+import { VFS } from '../../src/system/fs.js';
 import { cloudConfigured, getCloudClient, cloudSignIn, cloudSignOut, cloudSaveProject, cloudListProjects, cloudClaimDomain, getCloudConfig, saveCloudConfig, cloudUser } from '../../src/system/cloud.js';
 import { getProjects, saveProject, projectDocument } from '../../src/system/custom-apps.js';
 
@@ -37,7 +38,7 @@ export const developerStudioApp = {
       root.querySelector('#devProjectName').textContent = active.name;
       root.querySelector('#devInstall').disabled = active.kind !== 'app';
       root.querySelector('#devDetails').disabled = false;
-      root.querySelector('#devDomainStatus').textContent = active.published ? active.slug + '.rohanos.nex' : 'Your project is private until published.';
+      root.querySelector('#devDomainStatus').textContent = active.published ? active.slug + '.next' : 'Your project is private until published.';
       const editor = root.querySelector('#devCode');
       editor.value = active.files[file] || '';
       editor.oninput = () => {
@@ -164,14 +165,14 @@ export const developerStudioApp = {
     async function cloudSettings() {
       const config = getCloudConfig();
       modal.hidden = false;
-      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal dev-cloud-modal"><h2>Cloud, account & domains</h2><p>Connect a Supabase project to sync your apps and websites between devices.</p><label>Supabase project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co" value="${esc(config.url || '')}"></label><label>Supabase anon / publishable key<input id="supabaseKey" placeholder="sb_publishable_… or anon key" value="${esc(config.key || '')}"></label><div class="dev-cloud-actions"><button class="btn" id="devSaveConfig">Save connection</button><button class="btn" id="devAccount">Sign in / create account</button><button class="btn" id="devLogout">Sign out</button></div><div class="dev-cloud-note">Run the SQL in <b>supabase/schema.sql</b> in your Supabase SQL Editor. Never put a service-role key here.</div><div class="dev-auth-row"><input id="devEmail" type="email" placeholder="Email"><input id="devPassword" type="password" placeholder="Password"><button class="btn primary" id="devSignIn">Sign in</button><button class="btn" id="devSignUp">Create account</button></div><div class="dev-modal-actions"><button class="btn" id="devClose">Close</button></div></div>`;
+      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal dev-cloud-modal"><h2>Cloud, account & domains</h2><p>Connect a Supabase project to sync your apps and websites between devices.</p><label>Supabase project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co" value="${esc(config.url || '')}"></label><label>Supabase anon / publishable key<input id="supabaseKey" placeholder="sb_publishable_… or anon key" value="${esc(config.key || '')}"></label><div class="dev-cloud-actions"><button class="btn" id="devSaveConfig">Save connection</button></div><div class="dev-cloud-note">Run the SQL in <b>supabase/schema.sql</b> in your Supabase SQL Editor. Never put a service-role key here.</div><div class="dev-cloud-note">Sign in or create your Nexora account in <b>RohanOS Settings → Accounts</b>. Developer Studio is for building and publishing apps only.</div><div class="dev-modal-actions"><button class="btn" id="devClose">Close</button></div></div>`;
       modal.querySelector('.dev-modal-backdrop').onclick = () => { modal.hidden = true; };
       modal.querySelector('#devClose').onclick = () => { modal.hidden = true; };
       modal.querySelector('#devSaveConfig').onclick = () => { saveCloudConfig(modal.querySelector('#supabaseUrl').value, modal.querySelector('#supabaseKey').value); api.toast('Supabase connection saved'); };
-      modal.querySelector('#devSignIn').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value); api.toast('Signed in'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devSignUp').onclick = async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value, true); api.toast('Account created. Check your email if confirmation is enabled.'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devSignIn')?.addEventListener('click', async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value); api.toast('Signed in'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devSignUp')?.addEventListener('click', async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value, true); api.toast('Account created. Check your email if confirmation is enabled.'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
       modal.querySelector('#devAccount').onclick = async () => { try { const user = await cloudUser(); api.toast(user ? 'Signed in as '+user.email : 'Enter your email and password below.'); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devLogout').onclick = async () => { try { await cloudSignOut(); api.toast('Signed out'); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devLogout')?.addEventListener('click', async () => { try { await cloudSignOut(); api.toast('Signed out'); } catch(e) { api.toast(e.message); } };
     }
     function editDetails() {
       if (!active) return;
