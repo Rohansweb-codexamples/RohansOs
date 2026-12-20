@@ -1,7 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser } from './cloud.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice } from './cloud.js';
 
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -30,6 +30,16 @@ let nexoraSigninMode = false;
 
 function el(selector) {
   return document.querySelector(selector);
+}
+
+function getOrCreateSetupDeviceKey() {
+  const key = 'rohanos.device.key.v1';
+  let value = localStorage.getItem(key);
+  if (!value) {
+    value = crypto.randomUUID();
+    localStorage.setItem(key, value);
+  }
+  return value;
 }
 
 export function isSetupComplete() {
@@ -151,7 +161,20 @@ function stepNexora() {
       </div>
       <div class="setup-nexora-actions"><button class="btn primary" type="button" id="setupNexoraSignIn">Sign in</button><button class="btn" type="button" id="setupNexoraCreate">Create Nexora account</button></div>
     ` : `<div class="setup-hint">Nexora cloud isn't connected yet. You can finish setup and connect it later in Settings.</div>`}
-    <div class="setup-nexora-status" id="setupNexoraStatus">Not connected · This step is optional.</div>
+    <div class="setup-nexora-status" id="setupNexoraStatus">Not connected · This step is optional for personal devices.</div>
+    ${draft.accountType === 'business' ? `
+      <div class="setup-business-enrol">
+        <h2>Join your company</h2>
+        <p>Enter the company code and the Nexora sign-in details of a company manager. The manager must have permission to manage this business.</p>
+        <div class="setup-fields">
+          <label>Company code<input id="setupBusinessCode" autocomplete="organization" placeholder="e.g. acme-ltd"></label>
+          <label>Company administrator email<input id="setupManagerEmail" type="email" autocomplete="username" placeholder="admin@company.com"></label>
+          <label>Company administrator password<input id="setupManagerPassword" type="password" autocomplete="current-password" placeholder="Manager's Nexora password"></label>
+        </div>
+        <button class="btn primary" type="button" id="setupBusinessEnroll">Verify administrator & enrol device</button>
+        <div class="setup-nexora-status" id="setupBusinessStatus">Sign in to your own Nexora account above first.</div>
+      </div>
+    ` : ''}
     <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account.</div>`;
 }
 
@@ -281,6 +304,43 @@ function renderSetup() {
       nexoraSignIn.disabled = false; nexoraSignIn.textContent = 'Sign in';
     }
   };
+  const businessEnroll = el('#setupBusinessEnroll');
+  if (businessEnroll) businessEnroll.onclick = async () => {
+    const businessStatus = el('#setupBusinessStatus');
+    const companyCode = el('#setupBusinessCode')?.value.trim();
+    const managerEmail = el('#setupManagerEmail')?.value.trim();
+    const managerPassword = el('#setupManagerPassword')?.value || '';
+    if (!draft.nexoraConnected || !await cloudUser().catch(() => null)) {
+      if (businessStatus) businessStatus.textContent = 'Sign in to the employee Nexora account above before enrolling this PC.';
+      return;
+    }
+    if (!companyCode || !managerEmail || !managerPassword) {
+      if (businessStatus) businessStatus.textContent = 'Enter the company code, administrator email and password.';
+      return;
+    }
+    businessEnroll.disabled = true;
+    businessEnroll.textContent = 'Verifying…';
+    if (businessStatus) businessStatus.textContent = 'Checking the company administrator with Nexora…';
+    try {
+      const deviceKey = getOrCreateSetupDeviceKey();
+      const result = await cloudEnrollBusinessDevice({
+        companyCode, managerEmail, managerPassword,
+        deviceKey, deviceName: draft.deviceName || 'RohanOS device',
+        metadata: { platform: navigator.platform || 'web', setup: true }
+      });
+      draft.businessEnrolled = true;
+      draft.businessId = result.business_id;
+      draft.businessName = result.business_name;
+      if (businessStatus) businessStatus.textContent = 'Enrolled with ' + result.business_name + '. This device is now managed by your company.';
+      const passwordInput = el('#setupManagerPassword');
+      if (passwordInput) passwordInput.value = '';
+      businessEnroll.textContent = 'Device enrolled';
+    } catch (error) {
+      if (businessStatus) businessStatus.textContent = error.message || 'Could not verify the administrator or enrol this device.';
+      businessEnroll.disabled = false;
+      businessEnroll.textContent = 'Verify administrator & enrol device';
+    }
+  };
   if (nexoraCreate) nexoraCreate.onclick = async () => {
     if (!nexoraEmail.value.trim() || !nexoraPassword.value) { if (nexoraStatus) nexoraStatus.textContent = 'Enter an email and password to create your account.'; return; }
     nexoraCreate.disabled = true; nexoraCreate.textContent = 'Creating…';
@@ -338,6 +398,11 @@ export function startSetup(onDesktop) {
   const back = el('#setupBack');
   next.onclick = () => {
     if (!capture(true)) return;
+    if (step === 5 && draft.accountType === 'business' && !draft.businessEnrolled) {
+      const status = el('#setupBusinessStatus');
+      if (status) status.textContent = 'Business setup requires successful enrolment by a company manager before you can continue.';
+      return;
+    }
     if (step < STEPS.length - 1) {
       step++;
       renderSetup();
