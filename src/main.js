@@ -4,7 +4,7 @@ import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
 import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy } from './system/cloud.js';
-import { installProject } from './system/custom-apps.js';
+import { installProject, uninstallProject } from './system/custom-apps.js';
 
 applySettings();
 initWindowManager();
