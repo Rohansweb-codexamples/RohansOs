@@ -4,6 +4,7 @@ import { cloudConfigured, cloudResolveDomain, cloudGetPage } from '../../src/sys
 import { VFS } from '../../src/system/fs.js';
 
 const SHORTCUTS = [
+  { label: 'Nexora Workspace', url: 'https://home.rohansweb.co.uk/RohansOs/nexora.html', glyph: 'apps', tone: 'violet' },
   { label: 'Nexora Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
   { label: "Rohan's Web", url: 'https://www.rohansweb.co.uk', glyph: 'globe', tone: 'blue' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org', glyph: 'globe', tone: 'slate' },
