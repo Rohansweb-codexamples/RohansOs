@@ -1,6 +1,7 @@
 import { glyph } from '../../src/system/icons.js';
 import { findLocalDomain, projectDocument } from '../../src/system/custom-apps.js';
 import { cloudConfigured, cloudResolveDomain, cloudGetPage } from '../../src/system/cloud.js';
+import { VFS } from '../../src/system/fs.js';
 
 const SHORTCUTS = [
   { label: 'Nexora Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
@@ -29,7 +30,7 @@ export const browserApp = {
           <button class="tool-btn" id="browserForward" aria-label="Forward">${glyph('arrowRight')}</button>
           <button class="tool-btn" id="browserReload" aria-label="Reload">${glyph('refresh')}</button>
           <button class="tool-btn" id="browserHomeBtn" aria-label="Home">${glyph('home')}</button>
-          <button class="tool-btn" id="browserOpenTab" aria-label="Open in browser tab" title="Open site in a full browser tab">${glyph('external-link')}</button>
+          <button class="tool-btn" id="browserSavePage" aria-label="Save page to RohanOS Downloads" title="Save page to RohanOS Downloads">${glyph('download')}</button><button class="tool-btn" id="browserOpenTab" aria-label="Open in browser tab" title="Open site in a full browser tab">${glyph('external-link')}</button>
           <button class="tool-btn" id="browserSettingsBtn" aria-label="Browser settings" title="Browser settings">${glyph('settings')}</button>
           <form class="browser-address" id="browserForm">
             <span class="address-lock">${glyph('lock')}</span>
