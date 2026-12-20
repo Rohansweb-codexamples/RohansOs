@@ -121,12 +121,12 @@ export const developerStudioApp = {
       if (!active) return;
       const suggested = slugify(active.slug || active.name);
       modal.hidden = false;
-      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal"><h2>Publish your project</h2><p>Choose its RohanOS address. Anyone with the address can view a published website or app listing.</p><label>RohanOS domain<input id="devDomainInput" value="${esc(suggested)}" maxlength="42"></label><div class="dev-cloud-note"><b id="devDomainPreview">${esc(suggested)}.rohanos.nex</b><br>RohanOS internal domain · not a public DNS domain</div><div class="dev-modal-actions"><button class="btn" id="devPublishCancel">Cancel</button><button class="btn primary" id="devPublishConfirm">Publish</button></div></div>`;
+      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal"><h2>Publish your project</h2><p>Choose its RohanOS address. Anyone with the address can view a published website or app listing.</p><label>RohanOS domain<input id="devDomainInput" value="${esc(suggested)}" maxlength="42"></label><div class="dev-cloud-note"><b id="devDomainPreview">${esc(suggested)}.next</b><br>RohanOS internal domain · not a public DNS domain</div><div class="dev-modal-actions"><button class="btn" id="devPublishCancel">Cancel</button><button class="btn primary" id="devPublishConfirm">Publish</button></div></div>`;
       const close = () => { modal.hidden = true; };
       modal.querySelector('.dev-modal-backdrop').onclick = close;
       modal.querySelector('#devPublishCancel').onclick = close;
       const domainInput = modal.querySelector('#devDomainInput');
-      domainInput.oninput = () => { modal.querySelector('#devDomainPreview').textContent = slugify(domainInput.value) + '.rohanos.nex'; };
+      domainInput.oninput = () => { modal.querySelector('#devDomainPreview').textContent = slugify(domainInput.value) + '.next'; };
       modal.querySelector('#devPublishConfirm').onclick = async () => {
         const slug = slugify(domainInput.value);
         if (slug === 'rohanos') { api.toast('That domain is reserved for the RohanOS portal.'); return; }
@@ -139,10 +139,10 @@ export const developerStudioApp = {
           if (cloudConfigured()) {
             const record = await cloudSaveProject(active);
             active.cloudId = record.id;
-            await cloudClaimDomain(record.id, slug + '.rohanos.nex');
+            await cloudClaimDomain(record.id, slug + '.next');
             saveProject(active);
-            api.toast('Published to ' + slug + '.rohanos.nex');
-          } else { api.toast('Published on this device at ' + slug + '.rohanos.nex. Connect Supabase to share it.'); }
+            api.toast('Published to ' + slug + '.next');
+          } else { api.toast('Published on this device at ' + slug + '.next. Connect Supabase to share it.'); }
           renderWorkspace();
         } catch (error) { active.published = false; saveProject(active); api.toast(error.message); }
       };
@@ -165,14 +165,10 @@ export const developerStudioApp = {
     async function cloudSettings() {
       const config = getCloudConfig();
       modal.hidden = false;
-      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal dev-cloud-modal"><h2>Cloud, account & domains</h2><p>Connect a Supabase project to sync your apps and websites between devices.</p><label>Supabase project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co" value="${esc(config.url || '')}"></label><label>Supabase anon / publishable key<input id="supabaseKey" placeholder="sb_publishable_… or anon key" value="${esc(config.key || '')}"></label><div class="dev-cloud-actions"><button class="btn" id="devSaveConfig">Save connection</button></div><div class="dev-cloud-note">Run the SQL in <b>supabase/schema.sql</b> in your Supabase SQL Editor. Never put a service-role key here.</div><div class="dev-cloud-note">Sign in or create your Nexora account in <b>RohanOS Settings → Accounts</b>. Developer Studio is for building and publishing apps only.</div><div class="dev-modal-actions"><button class="btn" id="devClose">Close</button></div></div>`;
+      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal dev-cloud-modal"><h2>Cloud connection & domains</h2><p>Connect RohanOS to the Nexora cloud so your projects and published apps can be shared across devices.</p><label>Supabase project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co" value="${esc(config.url || '')}"></label><label>Supabase publishable key<input id="supabaseKey" placeholder="sb_publishable_…" value="${esc(config.key || '')}"></label><div class="dev-cloud-actions"><button class="btn primary" id="devSaveConfig">Save connection</button></div><div class="dev-cloud-note">Nexora sign-in lives in <b>RohanOS Settings → Accounts</b>. This panel only configures the cloud connection.</div><div class="dev-modal-actions"><button class="btn" id="devClose">Close</button></div></div>`;
       modal.querySelector('.dev-modal-backdrop').onclick = () => { modal.hidden = true; };
       modal.querySelector('#devClose').onclick = () => { modal.hidden = true; };
-      modal.querySelector('#devSaveConfig').onclick = () => { saveCloudConfig(modal.querySelector('#supabaseUrl').value, modal.querySelector('#supabaseKey').value); api.toast('Supabase connection saved'); };
-      modal.querySelector('#devSignIn')?.addEventListener('click', async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value); api.toast('Signed in'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devSignUp')?.addEventListener('click', async () => { try { await cloudSignIn(modal.querySelector('#devEmail').value, modal.querySelector('#devPassword').value, true); api.toast('Account created. Check your email if confirmation is enabled.'); pullCloudProjects(); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devAccount').onclick = async () => { try { const user = await cloudUser(); api.toast(user ? 'Signed in as '+user.email : 'Enter your email and password below.'); } catch(e) { api.toast(e.message); } };
-      modal.querySelector('#devLogout')?.addEventListener('click', async () => { try { await cloudSignOut(); api.toast('Signed out'); } catch(e) { api.toast(e.message); } };
+      modal.querySelector('#devSaveConfig').onclick = () => { saveCloudConfig(modal.querySelector('#supabaseUrl').value, modal.querySelector('#supabaseKey').value); api.toast('Nexora cloud connection saved'); };
     }
     function editDetails() {
       if (!active) return;
@@ -226,12 +222,8 @@ export const developerStudioApp = {
         files: active.files || {}, publisher: (active.metadata || {}).creator || 'Independent developer',
         createdWith: 'Nexora Developer Studio'
       };
-      const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/vnd.nexora.app+json' });
-      const link = document.createElement('a'), href = URL.createObjectURL(blob);
-      link.href = href; link.download = slugify(active.name) + '.nexapp';
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 1500);
-      saveCurrent(); api.toast('Nexora app package downloaded');
+      VFS.create('downloads', { name: slugify(active.name) + '.nexapp', type: 'file', kind: 'package', content: JSON.stringify(pack, null, 2) });
+      saveCurrent(); api.toast('Nexora app package saved to RohanOS Downloads');
     }
     root.querySelector('#devNew').onclick = newProject;
     root.querySelector('#devStart').onclick = newProject;
