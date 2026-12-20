@@ -18,8 +18,12 @@ let desktopSyncTimer = null;
 let desktopSyncUserId = null;
 
 function localDesktopSnapshot() {
+  const settings = { ...getSettings() };
+  // Keep device security credentials and hardware labels on this device only.
+  delete settings.pin;
+  delete settings.deviceName;
   return {
-    settings: getSettings(),
+    settings,
     filesystem: getFilesystemSnapshot(),
     saved_at: new Date().toISOString()
   };
@@ -49,7 +53,11 @@ async function initialiseDesktopSync(user) {
     const latest = await cloudGetDesktopSnapshot();
     applyingCloudDesktop = true;
     if (latest?.backup_data?.settings && latest?.backup_data?.filesystem) {
-      updateSettings(latest.backup_data.settings);
+      updateSettings({
+        ...latest.backup_data.settings,
+        pin: getSettings().pin,
+        deviceName: getSettings().deviceName
+      });
       restoreFilesystemSnapshot(latest.backup_data.filesystem);
       document.documentElement.dataset.cloudSync = 'synced';
       toast('Your Nexora desktop has been synced');
