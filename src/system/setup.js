@@ -157,10 +157,10 @@ function stepAppearance() {
   return `
     <span class="setup-kicker">STEP ${step + 1} · APPEARANCE</span>
     <h1>Make it yours</h1>
-    <p class="setup-lead">Pick the blue glass look you asked for. Everything here can be changed in Settings later.</p>
+    <p class="setup-lead">Choose the colour mood for your RohanOS desktop. You can change it any time in Settings.</p>
     <div class="setup-theme-grid">
-      <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Dark blue glass</b><small>Recommended</small></button>
-      <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Light blue glass</b><small>Bright and airy</small></button>
+      <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Midnight glass</b><small>Recommended</small></button>
+      <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Cloud light</b><small>Bright and airy</small></button>
     </div>
     <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>
     <div class="setup-wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${draft.wallpaper === wp.id ? ' selected' : ''}" data-setup-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b></button>`).join('')}</div>`;
@@ -178,7 +178,7 @@ function stepReady() {
       <div><span>Device</span><b>${draft.deviceName}</b></div>
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
-      <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Light blue glass' : 'Dark blue glass'}</b></div>
+      <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Cloud light' : 'Midnight glass'}</b></div>
       <div><span>Sign-in</span><b>RohanOS PIN</b></div>
       <div><span>Nexora</span><b>${draft.nexoraConnected ? 'Connected' : 'Can connect later'}</b></div>
     </div>`;
