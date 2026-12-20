@@ -356,3 +356,35 @@ export async function cloudEnrollBusinessDevice({ companyCode, managerEmail, man
     await managerClient.auth.signOut().catch(() => {});
   }
 }
+
+
+/**
+ * Read the newest desktop snapshot for the signed-in Nexora account.
+ * Snapshots share the existing owner-scoped nexora_backups table.
+ */
+export async function cloudGetDesktopSnapshot() {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to Nexora to sync your desktop.');
+  const { data, error } = await client.from('nexora_backups')
+    .select('id,backup_data,created_at')
+    .eq('owner_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  const match = (data || []).find(row => row.backup_data?.kind === 'rohanos-desktop-sync-v1');
+  return match || null;
+}
+
+export async function cloudSaveDesktopSnapshot(snapshot, deviceName = 'RohanOS device') {
+  const client = await getCloudClient();
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to Nexora to sync your desktop.');
+  const { data, error } = await client.from('nexora_backups').insert({
+    owner_id: user.id,
+    device_name: String(deviceName || 'RohanOS device'),
+    backup_data: { ...snapshot, kind: 'rohanos-desktop-sync-v1' }
+  }).select('id,created_at').single();
+  if (error) throw error;
+  return data;
+}
