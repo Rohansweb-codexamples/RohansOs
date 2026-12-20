@@ -66,8 +66,9 @@ export function getInstalledApps() {
 }
 export function findLocalDomain(host) {
   const domain = String(host || '').toLowerCase().replace(/^https?:\/\//,'').split('/')[0].split(':')[0];
-  if (!domain.endsWith('.rohanos.nex')) return null;
-  const slug = domain.slice(0, -'.rohanos.nex'.length);
+  const suffix = domain.endsWith('.next') ? '.next' : domain.endsWith('.rohanos.nex') ? '.rohanos.nex' : null;
+  if (!suffix) return null;
+  const slug = domain.slice(0, -suffix.length);
   return getProjects().find(project => project.slug === slug && project.published) || null;
 }
 export function projectDocument(project) {
