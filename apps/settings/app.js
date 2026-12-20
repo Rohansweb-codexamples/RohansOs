@@ -254,7 +254,7 @@ export const settingsApp = {
           ${toggle('animations', 'Animation effects', 'Slide and fade transitions across the shell.')}
         `)}
         ${card('Keyboard', 'keyboard', `
-          <p class="card-note">Shortcuts: <kbd>Ctrl</kbd> + <kbd>K</kbd> search · <kbd>Ctrl</kbd> + <kbd>S</kbd> save in Notepad · <kbd>Esc</kbd> close menus · <kbd>Win</kbd> not available in a browser.</p>
+          <p class="card-note">Shortcuts: <kbd>Ctrl</kbd> + <kbd>K</kbd> search · <kbd>Ctrl</kbd> + <kbd>S</kbd> save in Notepad · <kbd>Esc</kbd> close menus · <kbd>RohanOS launcher shortcut isn't available in a browser.</p>
         `)}`;
     }
 
