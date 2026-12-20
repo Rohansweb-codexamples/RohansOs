@@ -437,7 +437,7 @@ function bindQuick() {
       const s = getSettings();
       updateSettings({ theme: s.theme === 'light' ? 'dark' : 'light' });
       renderQuick();
-      toast(s.theme === 'light' ? 'Dark blue glass enabled' : 'Light blue glass enabled');
+      toast(s.theme === 'light' ? 'Midnight glass enabled' : 'Cloud light enabled');
     };
   }
   const settingsBtn = q('#quickSettingsBtn');
