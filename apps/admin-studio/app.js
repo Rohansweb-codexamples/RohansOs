@@ -112,7 +112,7 @@ export const adminStudioApp = {
       const catalogue = await cloudAdminListSystemApps();
       if (!businesses.length) throw new Error('No managed business is linked to this account.');
       const opts = businesses.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
-      content.innerHTML = '<div class="admin-editor"><h2>Company setup</h2><p>Set the apps, wallpaper and identity used by enrolled devices.</p><label>Business<select id="orgBusiness">' + opts + '</select></label><label>Company name<input id="orgBrandName" placeholder="Your company"></label><div class="admin-form-grid"><label>Company logo<input id="orgLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><label>Company wallpaper URL<input id="orgWallpaper" type="url" placeholder="https://…"></label></div><div id="orgLogoPreview" class="admin-note">Company logo is stored securely in Nexora Storage.</div><h3>Apps available to enrolled devices</h3><div id="orgAppChoices" class="admin-app-choices"></div><button class="btn primary" id="orgSave">Save company settings</button><span id="orgStatus" class="admin-status"></span></div>';
+      content.innerHTML = '<div class="admin-editor"><h2>Company setup</h2><p>Set the apps, wallpaper and identity used by enrolled devices.</p><label>Business<select id="orgBusiness">' + opts + '</select></label><label>Company name<input id="orgBrandName" placeholder="Your company"></label><div class="admin-form-grid"><label>Company logo<input id="orgLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><label>Company wallpaper URL<input id="orgWallpaper" type="url" placeholder="https://…"></label><label>Upload wallpaper image<input id="orgWallpaperFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><div id="orgLogoPreview" class="admin-note">Company logo is stored securely in Nexora Storage.</div><h3>Apps available to enrolled devices</h3><div id="orgAppChoices" class="admin-app-choices"></div><button class="btn primary" id="orgSave">Save company settings</button><span id="orgStatus" class="admin-status"></span></div>';
       const select = root.querySelector('#orgBusiness');
       async function loadSettings() {
         const data = await cloudBusinessGetSettings(select.value);
@@ -131,6 +131,12 @@ export const adminStudioApp = {
         const preview = root.querySelector('#orgLogoPreview'); preview.textContent = 'Uploading…';
         try { const url = await cloudBusinessUploadBranding(select.value, file); preview.innerHTML = '<img class="org-logo-preview" src="' + esc(url) + '" alt="Company logo">'; preview.dataset.url = url; }
         catch (error) { preview.textContent = error.message; }
+      };
+      root.querySelector('#orgWallpaperFile').onchange = async event => {
+        const file = event.target.files?.[0]; if (!file) return;
+        const status = root.querySelector('#orgStatus'); status.textContent = 'Uploading wallpaper…';
+        try { const url = await cloudBusinessUploadBranding(select.value, file); root.querySelector('#orgWallpaper').value = url; status.textContent = 'Wallpaper uploaded. Save company settings to publish it.'; }
+        catch (error) { status.textContent = error.message; }
       };
       root.querySelector('#orgSave').onclick = async () => {
         const button = root.querySelector('#orgSave'); button.disabled = true;
