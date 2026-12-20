@@ -284,7 +284,7 @@ export async function cloudUpdateAccount({ displayName, email, password } = {}) 
 }
 export async function cloudResendVerification(email) {
   const client = await getCloudClient();
-  const { error } = await client.auth.resend({ type: 'signup', email: String(email).trim().toLowerCase(), options: { emailRedirectTo: location.origin + '/email-verified.html' } });
+  const { error } = await client.auth.resend({ type: 'signup', email: String(email).trim().toLowerCase(), options: { emailRedirectTo: nexoraRedirectUrl('email-verified.html') } });
   if (error) throw error;
 }
 export async function cloudSendPasswordReset(email) {
