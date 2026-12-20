@@ -3,7 +3,7 @@ import { initWindowManager, openApp, openFile } from './system/window-manager.js
 import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
-import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice } from './system/cloud.js';
+import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy } from './system/cloud.js';
 import { installProject } from './system/custom-apps.js';
 
 applySettings();
@@ -31,8 +31,8 @@ function launchDesktop() {
       { platform: navigator.platform || 'web', userAgent: navigator.userAgent }
     );
 
-    const defaults = await cloudAdminListSystemApps();
-    defaults.filter(item => item.enabled !== false).forEach(item => {
+    const policy = await cloudGetCurrentDevicePolicy(deviceKey);
+    try { if (policy) localStorage.setItem('rohanos.business.policy', JSON.stringify(policy)); else localStorage.removeItem('rohanos.business.policy'); } catch {}\n    applySettings();\n    const defaults = await cloudAdminListSystemApps();\n    const allowedAppIds = policy?.allowed_apps || null;\n    defaults.filter(item => item.enabled !== false && (!allowedAppIds || allowedAppIds.includes(item.id))).forEach(item => {
       installProject({
         id: 'system-' + item.id,
         name: item.name,
