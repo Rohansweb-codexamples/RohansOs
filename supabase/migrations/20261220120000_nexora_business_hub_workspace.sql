@@ -203,3 +203,37 @@ revoke all on function public.nexora_manager_update_device(uuid,text,text) from 
 revoke all on function public.nexora_manager_enroll_device(uuid,boolean) from public,anon;
 grant execute on function public.nexora_manager_update_device(uuid,text,text) to authenticated;
 grant execute on function public.nexora_manager_enroll_device(uuid,boolean) to authenticated;
+
+
+-- Consistent visibility for company, membership and organisation settings records.
+alter table public.nexora_businesses enable row level security;
+alter table public.nexora_business_members enable row level security;
+alter table public.nexora_business_settings enable row level security;
+
+drop policy if exists "Nexora business members self or admin read" on public.nexora_business_members;
+create policy "Nexora business members self or admin read" on public.nexora_business_members
+for select to authenticated using (
+  user_id=auth.uid()
+  or exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+);
+drop policy if exists "Nexora businesses member or admin read" on public.nexora_businesses;
+create policy "Nexora businesses member or admin read" on public.nexora_businesses
+for select to authenticated using (
+  exists(select 1 from public.nexora_business_members m where m.business_id=nexora_businesses.id and m.user_id=auth.uid())
+  or exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+);
+drop policy if exists "Nexora business settings member read" on public.nexora_business_settings;
+create policy "Nexora business settings member read" on public.nexora_business_settings
+for select to authenticated using (
+  exists(select 1 from public.nexora_business_members m where m.business_id=nexora_business_settings.business_id and m.user_id=auth.uid())
+  or exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+);
+drop policy if exists "Nexora business settings manager update" on public.nexora_business_settings;
+create policy "Nexora business settings manager update" on public.nexora_business_settings
+for all to authenticated using (
+  exists(select 1 from public.nexora_business_members m where m.business_id=nexora_business_settings.business_id and m.user_id=auth.uid() and m.role='manager')
+  or exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+) with check (
+  exists(select 1 from public.nexora_business_members m where m.business_id=nexora_business_settings.business_id and m.user_id=auth.uid() and m.role='manager')
+  or exists(select 1 from public.nexora_profiles p where p.user_id=auth.uid() and p.role='admin')
+);
