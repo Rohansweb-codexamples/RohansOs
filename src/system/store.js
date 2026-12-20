@@ -5,7 +5,8 @@ export const WALLPAPERS = [
   { id: 'waves', name: 'Waves', hint: 'Soft blue silk ripples' },
   { id: 'aurora', name: 'Aurora', hint: 'Teal and violet glow' },
   { id: 'abstract', name: 'Ribbon', hint: 'Folded glass ribbons' },
-  { id: 'solid', name: 'Midnight', hint: 'Clean navy gradient' }
+  { id: 'solid', name: 'Midnight', hint: 'Clean navy gradient' },
+  { id: 'ember', name: 'Ember glow', hint: 'Warm orange and sunset light' }
 ];
 
 export const ACCENTS = [
@@ -24,12 +25,12 @@ export const DEFAULTS = {
   userName: 'Rohan',
   deviceName: 'ROHAN-PC',
   pin: '1234',
-  avatarColor: '#4cc2ff',
+  avatarColor: '#ff9b54',
   region: 'GB',
   keyboard: 'United Kingdom',
   theme: 'dark',
-  accent: '#4cc2ff',
-  wallpaper: 'bloom',
+  accent: '#ff9b54',
+  wallpaper: 'ember',
   transparency: true,
   animations: true,
   taskbar: 'center',
