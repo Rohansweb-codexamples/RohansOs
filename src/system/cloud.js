@@ -70,7 +70,7 @@ export async function cloudSignUp(email, password, displayName = '') {
   const { data, error } = await client.auth.signUp({
     email: String(email).trim().toLowerCase(),
     password,
-    options: { data: { display_name: String(displayName || '').trim() } }
+    options: { data: { display_name: String(displayName || '').trim() }, emailRedirectTo: location.origin + '/email-verified.html' }
   });
   if (error) throw error;
   return data;
@@ -264,4 +264,27 @@ export async function cloudGetCurrentDevicePolicy(deviceKey) {
   if (!device?.business_id || !device.enrolled || device.status !== 'active') return null;
   const settings = await cloudBusinessGetSettings(device.business_id);
   return settings ? { ...settings, business_id: device.business_id } : null;
+}
+
+
+export async function cloudUpdateAccount({ displayName, email, password } = {}) {
+  const client = await getCloudClient();
+  const attributes = {};
+  if (displayName !== undefined) attributes.data = { display_name: String(displayName).trim().slice(0,80) };
+  if (email) attributes.email = String(email).trim().toLowerCase();
+  if (password) attributes.password = password;
+  if (!Object.keys(attributes).length) throw new Error('Enter something to update.');
+  const { data, error } = await client.auth.updateUser(attributes);
+  if (error) throw error;
+  return data.user;
+}
+export async function cloudResendVerification(email) {
+  const client = await getCloudClient();
+  const { error } = await client.auth.resend({ type: 'signup', email: String(email).trim().toLowerCase(), options: { emailRedirectTo: location.origin + '/email-verified.html' } });
+  if (error) throw error;
+}
+export async function cloudSendPasswordReset(email) {
+  const client = await getCloudClient();
+  const { error } = await client.auth.resetPasswordForEmail(String(email).trim().toLowerCase(), { redirectTo: location.origin + '/account.html?reset=1' });
+  if (error) throw error;
 }
