@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f47721"><title>Email verified · Nexora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/nexora-account.css">
+</head>
+<body>
+<main class="shell">
+  <a class="brand" href="index.html"><span class="brand-mark">N</span><span>NEXORA</span></a>
+  <section class="panel verify-panel">
+    <div class="success-mark"><span></span></div>
+    <p class="eyebrow">EMAIL CONFIRMATION</p>
+    <h1 id="headline">Checking your email confirmation…</h1>
+    <p id="message" class="lead">Nexora is securely checking the confirmation link.</p>
+    <div id="accountEmail" class="email-chip" hidden></div>
+    <a class="primary-action" id="continue" href="account.html">Continue to account management</a>
+    <p class="footnote">If this page does not confirm your email, return to your inbox and open the newest Nexora verification email.</p>
+  </section>
+  <footer>One account for your Nexora experience.</footer>
+</main>
+<script type="module">
+import { cloudConfigured, cloudUser } from './src/system/cloud.js';
+const headline=document.querySelector('#headline'), message=document.querySelector('#message'), email=document.querySelector('#accountEmail'), button=document.querySelector('#continue');
+try {
+  if(!cloudConfigured()) throw new Error('Nexora cloud is not configured on this site.');
+  const user=await cloudUser();
+  if(user){
+    headline.textContent=user.email_confirmed_at?'Your email is verified.':'Confirmation link received.';
+    message.textContent=user.email_confirmed_at?'Your Nexora account is ready. You can now manage your profile and security.':'Your account session is active. If confirmation is still pending, open the newest email from Nexora.';
+    email.textContent=user.email||''; email.hidden=!user.email;
+    button.textContent='Open Nexora account';
+  } else {
+    headline.textContent='We couldn’t confirm this session';
+    message.textContent='The link may have expired or already been used. Try opening the newest confirmation email, or sign in to your Nexora account.';
+    button.textContent='Go to account sign in';
+  }
+} catch(error) {
+  headline.textContent='Almost there';
+  message.textContent=error.message||'Please return to Nexora and sign in.';
+}
+</script>
+</body>
+</html>
