@@ -10,11 +10,12 @@ import { settingsApp } from '../../apps/settings/app.js';
 import { appStoreApp } from '../../apps/app-store/app.js';
 import { developerStudioApp } from '../../apps/developer-studio/app.js';
 import { adminStudioApp } from '../../apps/admin-studio/app.js';
+import { nexoraApp } from '../../apps/nexora/app.js';
 import { getInstalledApps } from './custom-apps.js';
 
 export const APP_REGISTRY = [
   filesApp, browserApp, notepadApp, photosApp, paintApp, calculatorApp,
-  terminalApp, notesApp, settingsApp, appStoreApp, developerStudioApp, adminStudioApp,
+  terminalApp, notesApp, settingsApp, appStoreApp, developerStudioApp, adminStudioApp, nexoraApp,
   ...getInstalledApps()
 ];
 
