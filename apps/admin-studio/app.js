@@ -1,6 +1,8 @@
 import { glyph } from '../../src/system/icons.js';
 import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage, cloudListBusinessMemberships, cloudAdminListBusinesses, cloudAdminCreateBusiness, cloudAdminAddBusinessMember, cloudListManagedDevices, cloudManagerUpdateDevice, cloudBusinessGetSettings, cloudBusinessSaveSettings, cloudBusinessUploadBranding, cloudManagerEnrollDevice } from '../../src/system/cloud.js';
 import { projectDocument } from '../../src/system/custom-apps.js';
+import { APP_REGISTRY } from '../../src/system/apps.js';
+import { getSettings, updateSettings } from '../../src/system/store.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const starterHtml = '<main><h1>Welcome to Nexora</h1><p>Your app starts here.</p></main>';
@@ -56,7 +58,18 @@ export const adminStudioApp = {
     }
     async function apps() {
       const rows = await cloudAdminListSystemApps();
-      content.innerHTML = '<div class="admin-section-head"><div><h2>Default system apps</h2><p>Publish apps that should be available to every RohanOS user.</p></div><button class="btn primary" id="adminNewApp">'+glyph('plus')+'Create app</button></div><div class="admin-list">'+(rows.map(x=>'<article><div class="admin-list-icon">'+(x.icon_url?'<img src="'+esc(x.icon_url)+'" alt="">':glyph('apps'))+'</div><div><b>'+esc(x.name)+'</b><small>'+esc(x.description)+' · '+(x.enabled?'Enabled':'Disabled')+'</small></div><button class="btn small" data-edit-app="'+esc(x.id)+'">Edit</button></article>').join('')||'<p class="admin-note">No default apps have been published yet.</p>')+'</div>';
+      const settings = getSettings();
+      const choices = APP_REGISTRY.filter(app => app.id !== 'files' && !app.id.startsWith('custom-'));
+      const makeOptions = selected => '<option value="">Choose an app…</option>' + choices.map(app => '<option value="'+esc(app.id)+'" '+(selected===app.id?'selected':'')+'>'+esc(app.name)+'</option>').join('');
+      content.innerHTML = '<div class="admin-defaults-card"><div><span class="admin-eyebrow">ROHANOS EXPERIENCE</span><h2>Choose default apps</h2><p>Set which built-in app opens common file types on this device. The Files app is kept unchanged.</p></div><div class="admin-defaults-grid"><label>Text documents<select id="adminDefaultText">'+makeOptions(settings.defaultApps?.text||'notepad')+'</select></label><label>Images<select id="adminDefaultImage">'+makeOptions(settings.defaultApps?.image||'photos')+'</select></label></div><button class="btn primary" id="adminSaveDefaults">'+glyph('save')+'Save default apps</button><span id="adminDefaultsStatus" class="admin-status"></span></div><div class="admin-section-head"><div><h2>System app catalogue</h2><p>Publish and manage apps available to RohanOS users.</p></div><button class="btn primary" id="adminNewApp">'+glyph('plus')+'Create app</button></div><div class="admin-list">'+(rows.map(x=>'<article><div class="admin-list-icon">'+(x.icon_url?'<img src="'+esc(x.icon_url)+'" alt="">':glyph('apps'))+'</div><div><b>'+esc(x.name)+'</b><small>'+esc(x.description)+' · '+(x.enabled?'Enabled':'Disabled')+'</small></div><button class="btn small" data-edit-app="'+esc(x.id)+'">Edit</button></article>').join('')||'<p class="admin-note">No default apps have been published yet.</p>')+'</div>';
+      root.querySelector('#adminSaveDefaults').onclick = () => {
+        const text = root.querySelector('#adminDefaultText').value;
+        const image = root.querySelector('#adminDefaultImage').value;
+        if (!text || !image) { root.querySelector('#adminDefaultsStatus').textContent = 'Choose an app for both file types.'; return; }
+        updateSettings({ defaultApps: { text, image } });
+        root.querySelector('#adminDefaultsStatus').textContent = 'Default apps saved on this device.';
+        api.toast('Default apps updated');
+      };
       root.querySelector('#adminNewApp').onclick = () => editApp();
       root.querySelectorAll('[data-edit-app]').forEach(b=>b.onclick=()=>editApp(rows.find(x=>x.id===b.dataset.editApp)));
     }
