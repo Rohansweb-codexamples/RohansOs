@@ -1,4 +1,4 @@
-import { cloudConfigured, getCloudClient, cloudUser, cloudSignIn, cloudSignOut, cloudGetProfile, cloudUpdateAccount, cloudSendPasswordReset } from './system/cloud.js';
+import { cloudConfigured, getCloudClient, cloudUser, cloudSignIn, cloudSignOut, cloudGetProfile, cloudUpdateAccount, cloudSendPasswordReset, cloudListWorkspaceFiles, cloudUploadWorkspaceFile, cloudWorkspaceFileUrl, cloudDeleteWorkspaceFile } from './system/cloud.js';
 
 const $ = selector => document.querySelector(selector);
 const notice = $('#notice');
@@ -19,6 +19,7 @@ async function loadAccount(){
   $('#verifiedStatus').classList.toggle('verified',!!user.email_confirmed_at);
   try { const profile=await cloudGetProfile(); if(profile?.display_name) $('#displayName').value=profile.display_name; } catch(error) { tell('Your account is open, but profile details could not be loaded: '+error.message,'warning'); }
   if(new URLSearchParams(location.search).get('reset')==='1') tell('You can now set a new password below.','success');
+  loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});
 }
 $('#loginButton').onclick=async()=>{
   const button=$('#loginButton'); busy(button,true,'Signing in…');
@@ -63,3 +64,23 @@ $('#signOut').onclick=async()=>{
   catch(error){tell(error.message,'error');}
 };
 try{await loadAccount();}catch(error){$('#loading').hidden=true;showSignedOut();tell(error.message,'error');}
+
+
+async function loadAccountFiles(){
+  const box=$('#accountFiles'); if(!box) return;
+  const files=await cloudListWorkspaceFiles();
+  box.innerHTML=files.map(file=>'<div class="account-file-row"><span>'+String(file.name).replace(/[&<>"]/g,'')+'</span><button type="button" data-file-download="'+file.path.replace(/["<>]/g,'')+'">Download</button><button type="button" data-file-delete="'+file.path.replace(/["<>]/g,'')+'">Delete</button></div>').join('')||'<p class="hint">No files uploaded yet.</p>';
+}
+const accountUpload=$('#accountFileUpload');
+if(accountUpload) accountUpload.addEventListener('change',async()=>{
+  const files=[...accountUpload.files]; if(!files.length)return;
+  try{for(const file of files)await cloudUploadWorkspaceFile(file);tell('Your files have been uploaded to Nexora.','success');await loadAccountFiles();}
+  catch(error){tell(error.message,'error');}
+  finally{accountUpload.value='';}
+});
+document.addEventListener('click',async event=>{
+  const download=event.target.closest('[data-file-download]');
+  const remove=event.target.closest('[data-file-delete]');
+  if(download){try{location.href=await cloudWorkspaceFileUrl(download.dataset.fileDownload);}catch(error){tell(error.message,'error');}}
+  if(remove){try{await cloudDeleteWorkspaceFile(remove.dataset.fileDelete);await loadAccountFiles();tell('File deleted.','success');}catch(error){tell(error.message,'error');}}
+});
