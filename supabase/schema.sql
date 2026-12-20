@@ -228,6 +228,7 @@ create table if not exists public.nexora_devices (
   unique (user_id,device_key)
 );
 create index if not exists nexora_devices_business on public.nexora_devices(business_id,last_seen desc);
+alter table public.nexora_devices add column if not exists enrolled boolean not null default false;
 create or replace function public.nexora_is_business_manager(p_business_id uuid)
 returns boolean language sql stable security definer set search_path=public,auth as $nexora$
   select exists (
@@ -328,7 +329,6 @@ using (bucket_id = 'rohanos-projects' and (storage.foldername(name))[1] = auth.u
 
 
 -- Nexora Business device enrolment, app assignment and company branding.
-alter table public.nexora_devices add column if not exists enrolled boolean not null default false;
 
 create table if not exists public.nexora_business_settings (
   business_id uuid primary key references public.nexora_businesses(id) on delete cascade,
