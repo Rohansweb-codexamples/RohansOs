@@ -142,6 +142,10 @@ export function openFile(id) {
     openApp('files', { folderId: id });
     return;
   }
+  if (item.kind === 'package') {
+    openApp('app-store', { packageFileId: id });
+    return;
+  }
   const s = getSettings();
   const appId = item.kind === 'image' ? s.defaultApps.image : s.defaultApps.text;
   openApp(appId, { fileId: id });
