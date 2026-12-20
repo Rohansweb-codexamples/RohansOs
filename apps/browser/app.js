@@ -176,7 +176,7 @@ export const browserApp = {
         const parsedTarget = new URL(target, location.href);
         trustedRohanAccountPage =
           parsedTarget.origin === location.origin &&
-          parsedTarget.pathname === '/RohansOs/account.html';
+          ['/RohansOs/account.html','/RohansOs/nexora.html'].includes(parsedTarget.pathname);
       } catch { /* invalid or non-web URL */ }
       frame.setAttribute(
         'sandbox',
