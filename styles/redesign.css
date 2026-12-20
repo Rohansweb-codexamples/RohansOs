@@ -133,3 +133,22 @@
  .setup-actions .btn{min-width:94px}
 }
 @media(max-height:700px){.setup-main{min-height:0}.setup-content{padding:16px 0}.setup-content h1{font-size:34px}.setup-lead{margin-bottom:16px}}
+
+/* Keep setup navigation visible while longer forms scroll within the card. */
+.setup-main{height:min(780px,calc(100vh - 36px));min-height:0;overflow:hidden}
+.setup-content{min-height:0;max-height:calc(100vh - 230px);overflow-y:auto;overscroll-behavior:contain;padding:24px 8px 30px 0;scrollbar-width:thin;scrollbar-color:#e9b18f transparent}
+.setup-content::-webkit-scrollbar{width:7px}
+.setup-content::-webkit-scrollbar-thumb{background:#e9b18f;border-radius:20px}
+.setup-business-enrol{display:block}
+.setup-business-enrol .setup-fields{margin:16px 0}
+.setup-nexora-actions{margin-bottom:8px}
+@media(max-width:700px){
+ .setup-main{height:calc(100vh - 20px);min-height:0}
+ .setup-content{max-height:calc(100vh - 205px);padding:18px 4px 22px 0}
+}
+@media(max-height:620px){
+ .setup-main{height:calc(100vh - 20px)}
+ .setup-content{max-height:calc(100vh - 170px);padding-top:10px;padding-bottom:14px}
+ .setup-content h1{font-size:30px}
+ .setup-lead{margin-bottom:14px}
+}
