@@ -1,5 +1,5 @@
 import { glyph } from '../../src/system/icons.js';
-import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage, cloudListBusinessMemberships, cloudAdminListBusinesses, cloudAdminCreateBusiness, cloudAdminAddBusinessMember, cloudListManagedDevices, cloudManagerUpdateDevice } from '../../src/system/cloud.js';
+import { cloudGetProfile, cloudAdminListProfiles, cloudAdminListSystemApps, cloudAdminSaveSystemApp, cloudAdminSavePage, cloudGetPage, cloudListBusinessMemberships, cloudAdminListBusinesses, cloudAdminCreateBusiness, cloudAdminAddBusinessMember, cloudListManagedDevices, cloudManagerUpdateDevice, cloudBusinessGetSettings, cloudBusinessSaveSettings, cloudBusinessUploadBranding, cloudManagerEnrollDevice } from '../../src/system/cloud.js';
 import { projectDocument } from '../../src/system/custom-apps.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -16,6 +16,7 @@ export const adminStudioApp = {
           <button class="admin-tab" data-tab="users">${glyph('users')}Accounts</button>
           <button class="admin-tab" data-tab="businesses">${glyph('building')}Businesses</button>
           <button class="admin-tab" data-tab="devices">${glyph('monitor')}Devices</button>
+          <button class="admin-tab" data-tab="organisation">${glyph('building')}Company setup</button>
           <div class="admin-side-foot">Administrator workspace</div>
         </aside>
         <section class="admin-main"><header class="admin-header"><div><span>NEXORA / ADMIN</span><h1 id="adminTitle">Overview</h1></div><button class="btn small" id="adminRefresh">${glyph('refresh')}Refresh</button></header><div id="adminContent" class="admin-content"><div class="admin-loading">Checking administrator access…</div></div></section>
@@ -106,6 +107,49 @@ export const adminStudioApp = {
         catch(error){out.textContent=error.message;}
       };
     }
+    async function organisation() {
+      const businesses = isAdmin ? await cloudAdminListBusinesses() : memberships.filter(m => m.role === 'manager').map(m => ({id:m.business_id,name:m.nexora_businesses?.name || 'Your business'}));
+      const catalogue = await cloudAdminListSystemApps();
+      if (!businesses.length) throw new Error('No managed business is linked to this account.');
+      const opts = businesses.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+      content.innerHTML = '<div class="admin-editor"><h2>Company setup</h2><p>Set the apps, wallpaper and identity used by enrolled devices.</p><label>Business<select id="orgBusiness">' + opts + '</select></label><label>Company name<input id="orgBrandName" placeholder="Your company"></label><div class="admin-form-grid"><label>Company logo<input id="orgLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><label>Company wallpaper URL<input id="orgWallpaper" type="url" placeholder="https://…"></label></div><div id="orgLogoPreview" class="admin-note">Company logo is stored securely in Nexora Storage.</div><h3>Apps available to enrolled devices</h3><div id="orgAppChoices" class="admin-app-choices"></div><button class="btn primary" id="orgSave">Save company settings</button><span id="orgStatus" class="admin-status"></span></div>';
+      const select = root.querySelector('#orgBusiness');
+      async function loadSettings() {
+        const data = await cloudBusinessGetSettings(select.value);
+        root.querySelector('#orgBrandName').value = data?.brand_name || '';
+        root.querySelector('#orgWallpaper').value = data?.wallpaper_url || '';
+        const preview = root.querySelector('#orgLogoPreview');
+        preview.innerHTML = data?.logo_url ? '<img class="org-logo-preview" src="' + esc(data.logo_url) + '" alt="Company logo">' : 'Company logo is stored securely in Nexora Storage.';
+        preview.dataset.url = '';
+        const allowed = data?.allowed_apps || [];
+        root.querySelector('#orgAppChoices').innerHTML = catalogue.filter(a => a.enabled !== false).map(a => '<label class="admin-check"><input type="checkbox" value="' + esc(a.id) + '" ' + (allowed.includes(a.id) ? 'checked' : '') + '> ' + esc(a.name) + '</label>').join('');
+      }
+      select.onchange = () => loadSettings().catch(setError);
+      await loadSettings();
+      root.querySelector('#orgLogo').onchange = async event => {
+        const file = event.target.files?.[0]; if (!file) return;
+        const preview = root.querySelector('#orgLogoPreview'); preview.textContent = 'Uploading…';
+        try { const url = await cloudBusinessUploadBranding(select.value, file); preview.innerHTML = '<img class="org-logo-preview" src="' + esc(url) + '" alt="Company logo">'; preview.dataset.url = url; }
+        catch (error) { preview.textContent = error.message; }
+      };
+      root.querySelector('#orgSave').onclick = async () => {
+        const button = root.querySelector('#orgSave'); button.disabled = true;
+        try {
+          const preview = root.querySelector('#orgLogoPreview');
+          const current = await cloudBusinessGetSettings(select.value);
+          await cloudBusinessSaveSettings(select.value, {
+            brand_name: root.querySelector('#orgBrandName').value,
+            logo_url: preview.dataset.url || current?.logo_url || '',
+            wallpaper_url: root.querySelector('#orgWallpaper').value.trim(),
+            allowed_apps: [...root.querySelectorAll('#orgAppChoices input:checked')].map(input => input.value)
+          });
+          root.querySelector('#orgStatus').textContent = 'Saved. Enrolled devices receive this policy at their next sign-in.';
+          api.toast('Company settings saved');
+        } catch (error) { root.querySelector('#orgStatus').textContent = error.message; }
+        button.disabled = false;
+      };
+    }
+
     async function devices() {
       const rows=await cloudListManagedDevices();
       const allowed = isAdmin ? rows : rows.filter(item => memberships.some(m => m.role==='manager' && m.business_id===item.business_id));
@@ -122,9 +166,9 @@ export const adminStudioApp = {
       });
     }
     async function render() {
-      root.querySelector('#adminTitle').textContent=({overview:'Overview',apps:'Default apps',pages:'Web pages',users:'Accounts',businesses:'Businesses',devices:'Devices'})[tab];
+      root.querySelector('#adminTitle').textContent=({overview:'Overview',apps:'Default apps',pages:'Web pages',users:'Accounts',businesses:'Businesses',devices:'Devices',organisation:'Company setup'})[tab];
       root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-      try{if(!await access())return;if(tab==='overview')overview();if(tab==='apps')await apps();if(tab==='pages')await pages();if(tab==='users')await users();if(tab==='businesses')await businesses();if(tab==='devices')await devices();}catch(e){setError(e);}
+      try{if(!await access())return;if(tab==='overview')overview();if(tab==='apps')await apps();if(tab==='pages')await pages();if(tab==='users')await users();if(tab==='businesses')await businesses();if(tab==='devices')await devices();if(tab==='organisation')await organisation();}catch(e){setError(e);}
     }
     root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
     root.querySelector('#adminRefresh').onclick=render;
