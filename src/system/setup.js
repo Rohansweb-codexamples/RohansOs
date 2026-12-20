@@ -171,7 +171,7 @@ function stepNexora() {
     <p class="setup-lead">Sign in once to connect this RohanOS PC to your Nexora apps, App Store, backups and account.</p>
     <div class="setup-nexora-box">
       <div class="setup-nexora-mark">N</div>
-      <div><b>One Nexora account across your devices</b><small>You can skip this and connect later in Settings → Accounts.</small></div>
+      <div><b>One Nexora account across your devices</b><small>${draft.accountType === 'business' ? 'Sign in with your Nexora account to use a Business workspace.' : 'You can skip this and connect later in Settings → Accounts.'}</small></div>
     </div>
     ${cloudConfigured() ? `
       <div class="setup-fields">
@@ -180,7 +180,7 @@ function stepNexora() {
       </div>
       <div class="setup-nexora-actions"><button class="btn primary" type="button" id="setupNexoraSignIn">Sign in</button><button class="btn" type="button" id="setupNexoraCreate">Create Nexora account</button></div>
     ` : `<div class="setup-hint">Nexora cloud isn't connected yet. You can finish setup and connect it later in Settings.</div>`}
-    <div class="setup-nexora-status" id="setupNexoraStatus">Not connected · This step is optional for personal devices.</div>
+    <div class="setup-nexora-status" id="setupNexoraStatus">${draft.nexoraConnected ? 'Already connected to Nexora.' : draft.accountType === 'business' ? 'Sign in is required for a Business workspace.' : 'Not connected · This step is optional for personal devices.'}</div>
     <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account. Business users must sign in here; device enrolment is a separate optional step.</div>`;
 }
 
@@ -223,16 +223,14 @@ function stepPrivacy() {
 function stepAppearance() {
   return `
     <span class="setup-kicker">STEP ${step + 1} · APPEARANCE</span>
-    <h1>Make it yours</h1>
-    <p class="setup-lead">Choose the colour mood for your RohanOS desktop. You can change it any time in Settings.</p>
+    <h1>Choose your colour style</h1>
+    <p class="setup-lead">Choose the overall look for your RohanOS desktop. You can change it any time in Settings.</p>
     <div class="setup-theme-grid">
-      <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Midnight glass</b><small>Recommended</small></button>
+      <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Midnight glass</b><small>Dark and colourful</small></button>
       <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Cloud light</b><small>Bright and airy</small></button>
     </div>
-    <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>
-    <div class="setup-wallpaper-grid">${WALLPAPERS.map(wp => `<button class="wp-card${draft.wallpaper === wp.id ? ' selected' : ''}" data-setup-wallpaper="${wp.id}"><span class="wp-swatch" data-wp="${wp.id}"></span><b>${wp.name}</b></button>`).join('')}</div>`;
+    <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>`;
 }
-
 function stepWallpaper() {
   return `
     <span class="setup-kicker">PERSONALISE YOUR DESKTOP</span>
@@ -434,7 +432,7 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy } };
+  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy }, nexoraConnected: false };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
