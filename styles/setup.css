@@ -281,3 +281,13 @@
 .setup-nexora-actions{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
 .setup-nexora-status{font-size:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;min-height:38px}
 .setup-nexora-actions .btn.primary{background:linear-gradient(135deg,#ff9c53,#ff654f);border-color:transparent;color:#fff}
+
+/* Ember identity for RohanOS first-run and boot */
+.boot-screen{background:radial-gradient(55% 60% at 50% 24%,rgba(255,139,79,.28),transparent 72%),linear-gradient(145deg,#171426,#3a2038 54%,#201a2a)}
+.boot-spinner i{background:#ffb16e}
+.setup-screen{background:radial-gradient(72% 72% at 86% 18%,rgba(255,126,73,.34),transparent 66%),radial-gradient(60% 60% at 8% 90%,rgba(191,75,79,.34),transparent 70%),linear-gradient(140deg,#21172d,#4a293c 56%,#261b31)}
+.setup-rail-copy small,.setup-top,.setup-kicker{color:#ffbd87}
+.setup-step.active .setup-step-num{background:linear-gradient(135deg,#ffb56e,#ff654f);border-color:#ffb56e;color:#291b2d;box-shadow:0 0 20px rgba(255,139,79,.42)}
+.setup-step.done .setup-step-num{background:#9b544a;border-color:#ff9b70}
+.setup-fields input:focus,.setup-fields select:focus{border-color:#ffb56e;box-shadow:0 0 0 3px rgba(255,139,79,.2)}
+.setup-actions .btn.primary{background:linear-gradient(135deg,#ffb56e,#ff654f);border-color:transparent;color:#fff}
