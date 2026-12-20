@@ -1,14 +1,76 @@
-import { applySettings, getSettings, updateSettings } from './system/store.js';
+import { applySettings, getSettings, updateSettings, subscribeSettings } from './system/store.js';
+import { VFS, subscribeFs, getFilesystemSnapshot, restoreFilesystemSnapshot } from './system/fs.js';
 import { initWindowManager, openApp, openFile } from './system/window-manager.js';
 import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
-import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy } from './system/cloud.js';
+import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy, cloudGetDesktopSnapshot, cloudSaveDesktopSnapshot } from './system/cloud.js';
 import { installProject, uninstallProject } from './system/custom-apps.js';
 
 applySettings();
 initWindowManager();
 initShell();
+
+
+let desktopSyncReady = false;
+let applyingCloudDesktop = false;
+let desktopSyncTimer = null;
+let desktopSyncUserId = null;
+
+function localDesktopSnapshot() {
+  return {
+    settings: getSettings(),
+    filesystem: getFilesystemSnapshot(),
+    saved_at: new Date().toISOString()
+  };
+}
+
+function scheduleDesktopSync() {
+  if (!desktopSyncReady || applyingCloudDesktop || !desktopSyncUserId) return;
+  clearTimeout(desktopSyncTimer);
+  desktopSyncTimer = setTimeout(async () => {
+    try {
+      const user = await cloudUser();
+      if (!user || user.id !== desktopSyncUserId) return;
+      await cloudSaveDesktopSnapshot(localDesktopSnapshot(), getSettings().deviceName || 'RohanOS device');
+      document.documentElement.dataset.cloudSync = 'synced';
+    } catch (error) {
+      document.documentElement.dataset.cloudSync = 'offline';
+      console.info('Nexora desktop sync could not save yet:', error.message);
+    }
+  }, 1200);
+}
+
+async function initialiseDesktopSync(user) {
+  if (!user?.id || desktopSyncUserId === user.id && desktopSyncReady) return;
+  desktopSyncReady = false;
+  desktopSyncUserId = user.id;
+  try {
+    const latest = await cloudGetDesktopSnapshot();
+    applyingCloudDesktop = true;
+    if (latest?.backup_data?.settings && latest?.backup_data?.filesystem) {
+      updateSettings(latest.backup_data.settings);
+      restoreFilesystemSnapshot(latest.backup_data.filesystem);
+      document.documentElement.dataset.cloudSync = 'synced';
+      toast('Your Nexora desktop has been synced');
+    } else {
+      // First device on this account: seed the cloud with its existing desktop.
+      await cloudSaveDesktopSnapshot(localDesktopSnapshot(), getSettings().deviceName || 'RohanOS device');
+      document.documentElement.dataset.cloudSync = 'synced';
+    }
+    desktopSyncReady = true;
+  } catch (error) {
+    // Keep local files/settings available even if cloud permissions or network fail.
+    desktopSyncReady = true;
+    document.documentElement.dataset.cloudSync = 'offline';
+    console.info('Nexora desktop sync is unavailable:', error.message);
+  } finally {
+    applyingCloudDesktop = false;
+  }
+}
+
+subscribeSettings(() => scheduleDesktopSync());
+subscribeFs(() => scheduleDesktopSync());
 
 function launchDesktop() {
   // Start the local desktop immediately. Cloud sign-in/device sync must never
@@ -18,7 +80,8 @@ function launchDesktop() {
   if (!cloudConfigured()) return;
   Promise.resolve().then(async () => {
     const user = await cloudUser();
-    if (!user) return;
+    if (!user) { desktopSyncReady = false; desktopSyncUserId = null; return; }
+    await initialiseDesktopSync(user);
 
     let deviceKey = localStorage.getItem('rohanos.device.key');
     if (!deviceKey) {
