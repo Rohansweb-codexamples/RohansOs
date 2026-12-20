@@ -327,6 +327,8 @@ function renderDesktopIcons() {
   ];
   const installed = APP_REGISTRY.filter(app => app.id.startsWith('custom-')).map(app => ({ id: app.id, name: app.name, art: appIcon('developer'), app: true }));
   const items = VFS.children('desktop').map(item => ({ id: item.id, name: item.name, art: fileGlyph(item), file: item }));
+  container.hidden = false;
+  container.style.display = 'flex';
   container.innerHTML = [...fixed, ...installed, ...items].map(entry => `<button class="desktop-icon" data-desktop-id="${entry.id}" data-app-icon="${entry.app ? '1' : '0'}" title="${escapeHtml(entry.name)}">${entry.art}<span class="desktop-icon-label">${escapeHtml(entry.name)}</span></button>`).join('');
   container.querySelectorAll('[data-desktop-id]').forEach(button => {
     const id = button.dataset.desktopId;
