@@ -14,6 +14,7 @@ create table if not exists public.nexora_work_items (
 create index if not exists nexora_work_items_owner_updated on public.nexora_work_items(owner_id, updated_at desc);
 create index if not exists nexora_work_items_business_updated on public.nexora_work_items(business_id, updated_at desc);
 alter table public.nexora_work_items enable row level security;
+grant select, insert, update, delete on public.nexora_work_items to authenticated;
 
 drop policy if exists "Nexora work items read own or business" on public.nexora_work_items;
 create policy "Nexora work items read own or business" on public.nexora_work_items
