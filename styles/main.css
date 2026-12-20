@@ -889,3 +889,17 @@ kbd {
 .rohan-mark.big{width:66px;height:66px;border-radius:21px;font-size:42px;box-shadow:0 14px 34px rgba(255,112,72,.38)}
 .boot-logo .rohan-mark{width:68px;height:68px;border-radius:22px}
 .setup-brand .rohan-mark{width:27px;height:27px;border-radius:9px}
+
+/* RohanOS launcher — a distinct Nexora-first app hub */
+.start-menu{width:min(700px,calc(100vw - 24px));border-radius:24px;border:1px solid rgba(255,190,145,.2);background:radial-gradient(ellipse at 0% 0%,rgba(255,135,78,.19),transparent 42%),linear-gradient(145deg,rgba(27,24,43,.96),rgba(19,25,42,.96));box-shadow:0 30px 100px rgba(0,0,0,.46),0 0 44px rgba(255,126,73,.09);backdrop-filter:blur(32px)}
+:root.theme-light .start-menu{background:radial-gradient(ellipse at 0% 0%,rgba(255,150,91,.18),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.97),rgba(246,242,239,.97));border-color:rgba(190,108,74,.2)}
+.launcher-brand{display:flex;align-items:center;gap:12px;padding:20px 24px 0}
+.launcher-brand>div{display:grid;gap:2px}.launcher-brand b{font-size:15px;letter-spacing:-.03em}.launcher-brand small{font-size:10px;color:var(--text-dim)}
+.launcher-brand .rohan-mark{width:34px;height:34px;border-radius:11px;font-size:20px}
+.launcher-brand-tag{margin-left:auto;font-size:9px;letter-spacing:.16em;font-weight:800;color:#ffb27b;padding:7px 10px;border-radius:99px;background:rgba(255,139,79,.1);border:1px solid rgba(255,139,79,.2)}
+.start-search{margin:16px 24px 0;height:44px;border-radius:13px;border:1px solid rgba(255,177,130,.2);border-bottom:1px solid rgba(255,177,130,.42);background:rgba(7,12,25,.34)}
+:root.theme-light .start-search{background:rgba(255,255,255,.78)}
+.app-tile{border-radius:13px;min-height:92px}.app-tile:hover{background:rgba(255,153,101,.1);border-color:rgba(255,165,119,.18);transform:translateY(-2px)}
+.start-user{background:rgba(255,151,99,.06);padding:14px 24px;border-top-color:rgba(255,180,135,.14)}
+.start-button .rohan-mark{box-shadow:0 5px 18px rgba(255,112,72,.4)}
+@media(max-width:720px){.launcher-brand{padding:16px 16px 0}.launcher-brand-tag{display:none}.start-search{margin:14px 16px 0}}
