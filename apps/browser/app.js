@@ -166,6 +166,23 @@ export const browserApp = {
       home.hidden = true;
       frame.hidden = false;
       url.value = target;
+
+      // RohanOS's own Nexora account page needs its real origin so ES modules,
+      // Supabase Auth storage and cookies work inside the built-in browser.
+      // Keep ordinary external websites in the stricter opaque-origin sandbox.
+      let trustedRohanAccountPage = false;
+      try {
+        const parsedTarget = new URL(target, location.href);
+        trustedRohanAccountPage =
+          parsedTarget.origin === location.origin &&
+          parsedTarget.pathname === '/RohansOs/account.html';
+      } catch { /* invalid or non-web URL */ }
+      frame.setAttribute(
+        'sandbox',
+        trustedRohanAccountPage
+          ? 'allow-forms allow-scripts allow-popups allow-same-origin'
+          : 'allow-forms allow-scripts allow-popups'
+      );
       if (target === 'https://rohanos.nex' || target === 'rohanos.nex') {
         frame.srcdoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexora — Make it yours</title><style>
 *{box-sizing:border-box}body{margin:0;font:15px Inter,ui-sans-serif,system-ui,Arial;color:#eff7ff;background:#07162b;min-height:100vh}.site{max-width:1100px;margin:auto;padding:28px 30px 70px}.nav{display:flex;align-items:center;justify-content:space-between;padding:10px 0 44px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.04em;font-size:20px}.mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#7dd3fc,#3579ef 55%,#7557e8);display:grid;place-items:center;box-shadow:0 10px 30px #3288f755}.nav a{color:#dceaff;text-decoration:none;font-size:13px;margin-left:22px}.hero{position:relative;overflow:hidden;padding:58px 48px;border:1px solid #a8d4ff2c;border-radius:30px;background:radial-gradient(circle at 88% 0%,#4b8de955,transparent 40%),linear-gradient(135deg,#16385e,#0d2442 55%,#192b55);box-shadow:0 30px 90px #0005}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.2em;color:#8bd8ff}.hero h1{font-size:clamp(44px,8vw,82px);line-height:.98;letter-spacing:-.075em;max-width:700px;margin:20px 0}.hero p{color:#bdd1e8;line-height:1.8;max-width:610px;font-size:17px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.button{border:1px solid #ffffff2b;border-radius:13px;padding:13px 18px;background:#ffffff10;color:#fff;text-decoration:none;font-weight:750;font-size:13px;cursor:pointer}.button.primary{background:linear-gradient(135deg,#4b9bff,#655de8);border:0;box-shadow:0 10px 28px #3578ed55}.hero-art{position:absolute;right:7%;top:23%;width:180px;height:180px;border-radius:45px;transform:rotate(12deg);border:1px solid #ffffff30;background:linear-gradient(145deg,#ffffff2c,#ffffff08);box-shadow:0 25px 70px #0005;display:grid;place-items:center;font-size:86px;color:#c8e9ff}.section{margin-top:58px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:20px}.section h2{font-size:27px;letter-spacing:-.05em;margin:0}.section-head p{color:#91a9c4;margin:7px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.card{padding:24px;border:1px solid #ffffff20;border-radius:22px;background:linear-gradient(145deg,#ffffff12,#ffffff06);min-height:190px}.card-icon{width:44px;height:44px;border-radius:14px;background:#4b91ec2c;color:#9edcff;display:grid;place-items:center;font-size:22px;margin-bottom:22px}.card h3{margin:0 0 8px;font-size:18px}.card p{color:#9fb5ce;line-height:1.65;font-size:13px;margin:0}.card a{display:inline-block;margin-top:18px;color:#9bd7ff;text-decoration:none;font-weight:750;font-size:13px}.bottom{margin-top:56px;border-top:1px solid #ffffff20;padding-top:22px;color:#829ab5;font-size:12px;display:flex;justify-content:space-between;gap:20px}.bottom b{color:#dcecff}@media(max-width:650px){.site{padding:18px}.nav{padding-bottom:24px}.nav a{margin-left:12px}.hero{padding:38px 25px}.hero-art{opacity:.18;right:-20px;top:18%;width:140px;height:140px}.hero h1{font-size:48px}.bottom{flex-direction:column}}
