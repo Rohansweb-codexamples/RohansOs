@@ -147,8 +147,8 @@ export const settingsApp = {
         ${pageHead('Personalisation', 'Make the desktop, taskbar and apps look the way you want.')}
         ${card('Theme', 'palette', `
           <div class="theme-grid">
-            <button class="theme-card dark${s.theme === 'dark' ? ' selected' : ''}" data-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Dark blue glass</b><small>Recommended</small></button>
-            <button class="theme-card light${s.theme === 'light' ? ' selected' : ''}" data-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Light blue glass</b><small>Bright and airy</small></button>
+            <button class="theme-card dark${s.theme === 'dark' ? ' selected' : ''}" data-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Midnight glass</b><small>Recommended</small></button>
+            <button class="theme-card light${s.theme === 'light' ? ' selected' : ''}" data-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Cloud light</b><small>Bright and airy</small></button>
           </div>
         `)}
         ${card('Accent colour', 'brush', `
@@ -380,7 +380,7 @@ export const settingsApp = {
         content.querySelectorAll('[data-theme]').forEach(button => {
           button.onclick = () => {
             update({ theme: button.dataset.theme });
-            toast(button.dataset.theme === 'light' ? 'Light blue glass enabled' : 'Dark blue glass enabled');
+            toast(button.dataset.theme === 'light' ? 'Cloud light enabled' : 'Midnight glass enabled');
             renderSection();
           };
         });
