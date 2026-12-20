@@ -885,3 +885,7 @@ kbd {
 :root[data-wallpaper="ember"] .wallpaper-art{background:radial-gradient(ellipse at 76% 24%,rgba(255,207,135,.9),transparent 28%),radial-gradient(ellipse at 18% 82%,rgba(255,104,74,.68),transparent 38%),radial-gradient(ellipse at 55% 65%,rgba(171,61,65,.5),transparent 42%),linear-gradient(135deg,#211a35 0%,#733d55 38%,#d66a48 70%,#ffb56b 100%)}
 :root[data-wallpaper="ember"] .wallpaper-art::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 35%,rgba(255,229,180,.32),transparent 20%),radial-gradient(circle at 70% 65%,rgba(255,112,65,.3),transparent 24%),radial-gradient(circle at 52% 10%,rgba(255,255,255,.16),transparent 30%);filter:blur(34px);animation:ember-drift 18s ease-in-out infinite alternate}
 @keyframes ember-drift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.08)}}
+
+.rohan-mark.big{width:66px;height:66px;border-radius:21px;font-size:42px;box-shadow:0 14px 34px rgba(255,112,72,.38)}
+.boot-logo .rohan-mark{width:68px;height:68px;border-radius:22px}
+.setup-brand .rohan-mark{width:27px;height:27px;border-radius:9px}
