@@ -50,11 +50,21 @@ function launchDesktop() {
         systemDefault: true,
         updatedAt: Date.now()
       });
-      const category = item.package?.default_for;
-      if (category === 'text' || category === 'image') {
-        updateSettings({ defaultApps: { ...getSettings().defaultApps, [category]: 'custom-system-' + item.id } });
-      }
     });
+    const assignments = {};
+    defaults.filter(item => item.enabled !== false).forEach(item => {
+      const category = item.package?.default_for;
+      if (category === 'text' || category === 'image') assignments[category] = 'custom-system-' + item.id;
+    });
+    let previousAssignments = {};
+    try { previousAssignments = JSON.parse(localStorage.getItem('rohanos.system.default-apps') || '{}'); } catch { previousAssignments = {}; }
+    const nextDefaults = { ...getSettings().defaultApps };
+    ['text', 'image'].forEach(category => {
+      if (assignments[category]) nextDefaults[category] = assignments[category];
+      else if (previousAssignments[category] && nextDefaults[category] === previousAssignments[category]) nextDefaults[category] = category === 'text' ? 'notepad' : 'photos';
+    });
+    localStorage.setItem('rohanos.system.default-apps', JSON.stringify(assignments));
+    updateSettings({ defaultApps: nextDefaults });
   }).catch(error => {
     console.info('Nexora background sync is not available yet:', error.message);
   });
