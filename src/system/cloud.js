@@ -201,9 +201,19 @@ export async function cloudAdminAddBusinessMember(businessId, userId, role = 'me
 }
 export async function cloudListManagedDevices() {
   const client = await getCloudClient();
-  const { data, error } = await client.from('nexora_devices')
+  const user = await cloudUser();
+  if (!user) throw new Error('Sign in to view managed devices.');
+  const profile = await cloudGetProfile();
+  let query = client.from('nexora_devices')
     .select('id,user_id,business_id,device_name,last_seen,status,metadata,enrolled')
     .order('last_seen', { ascending: false });
+  if (profile?.role !== 'admin') {
+    const memberships = await cloudListBusinessMemberships();
+    const ids = memberships.filter(item => item.role === 'manager').map(item => item.business_id);
+    if (!ids.length) return [];
+    query = query.in('business_id', ids);
+  }
+  const { data, error } = await query;
   if (error) throw error;
   return data || [];
 }
