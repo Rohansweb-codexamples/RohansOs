@@ -275,3 +275,18 @@ export const VFS = {
     listeners.forEach(fn => fn(state));
   }
 };
+
+
+/** Return a serialisable copy of the user's files for Nexora desktop sync. */
+export function getFilesystemSnapshot() {
+  return JSON.parse(JSON.stringify(state));
+}
+
+/** Replace the local filesystem with a validated snapshot from the same Nexora account. */
+export function restoreFilesystemSnapshot(snapshot) {
+  if (!snapshot || !snapshot.items || !snapshot.items.root || !snapshot.items.desktop) {
+    throw new Error('The cloud desktop snapshot is not valid.');
+  }
+  state = normalize(snapshot);
+  persist();
+}
