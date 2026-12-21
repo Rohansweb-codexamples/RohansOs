@@ -64,7 +64,7 @@ function capture(validate = true) {
     const value = pin.value.trim();
     if (validate && !/^\d{4,8}$/.test(value)) {
       const error = el('#setupPinError');
-      if (error) error.textContent = 'Enter exactly four digits.';
+      if (error) error.textContent = 'Enter 4 to 8 digits.';
       pin.focus();
       return false;
     }
