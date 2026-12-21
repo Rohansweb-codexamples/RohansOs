@@ -23,7 +23,7 @@ async function loadAccount(){
 }
 $('#loginButton').onclick=async()=>{
   const button=$('#loginButton'); busy(button,true,'Signing in…');
-  try{await cloudSignIn($('#loginEmail').value,$('#loginPassword').value);$('#loginPassword').value='';await loadAccount();tell('You are signed in to Nexora.','success');if(new URLSearchParams(location.search).get('return')==='rohanos' && !$('#mfaChallenge')?.hidden)location.href='index.html';}
+  try{await cloudSignIn($('#loginEmail').value,$('#loginPassword').value);$('#loginPassword').value='';await loadAccount();tell('You are signed in to Nexora.','success');}
   catch(error){tell(error.message,'error');}finally{busy(button,false);}
 };
 $('#resetFromLogin').onclick=async()=>{
