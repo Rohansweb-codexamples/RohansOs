@@ -784,7 +784,7 @@ export function showPowerOff() {
 
 export function startSession(onDesktop) {
   desktopStarter = onDesktop;
-  return showBoot({ duration: 900 }).then(() => {
+  return showBoot({ duration: 900 }).then(async () => {
     let unlocked = false;
     try {
       unlocked = sessionStorage.getItem('rohanos.unlocked') === '1';
