@@ -97,7 +97,16 @@ async function launchDesktop() {
     window.location.assign(new URL('../account.html?return=rohanos', import.meta.url));
     return;
   }
-  try {\n    const assurance = await cloudGetMfaAssurance();\n    if (assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2') {\n      window.location.assign(new URL('../account.html?return=rohanos&mfa=required', import.meta.url));\n      return;\n    }\n  } catch (error) { console.info('Nexora MFA assurance check unavailable:', error.message); }\n  startDesktop();\n\n  Promise.resolve().then(async () => {
+  try {
+    const assurance = await cloudGetMfaAssurance();
+    if (assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2') {
+      window.location.assign(new URL('../account.html?return=rohanos&mfa=required', import.meta.url));
+      return;
+    }
+  } catch (error) { console.info('Nexora MFA assurance check unavailable:', error.message); }
+  startDesktop();
+
+  Promise.resolve().then(async () => {
     await initialiseDesktopSync(user);
 
     let deviceKey = localStorage.getItem('rohanos.device.key');
