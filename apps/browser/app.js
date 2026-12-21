@@ -1,10 +1,11 @@
 import { glyph } from '../../src/system/icons.js';
-import { findLocalDomain, projectDocument } from '../../src/system/custom-apps.js';
+import { findLocalDomain, projectDocument, getProjects } from '../../src/system/custom-apps.js';
 import { cloudConfigured, cloudResolveDomain, cloudGetPage } from '../../src/system/cloud.js';
 import { VFS } from '../../src/system/fs.js';
 
 const SHORTCUTS = [
-  { label: 'Nexora Workspace', url: 'https://home.rohansweb.co.uk/RohansOs/nexora.html', glyph: 'apps', tone: 'violet' },\n  { label: 'Nexora Search', url: 'https://search.rohansweb.co.uk/', glyph: 'search', tone: 'blue' },
+  { label: 'Nexora Workspace', url: 'https://home.rohansweb.co.uk/RohansOs/nexora.html', glyph: 'apps', tone: 'violet' },\n  { label: 'Nexora Search', url: 'search.nex', glyph: 'search', tone: 'blue' },
+  { label: 'NexDomain', url: 'NexDomain.co.nex', glyph: 'globe', tone: 'amber' },
   { label: 'Nexora Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
   { label: "Rohan's Web", url: 'https://www.rohansweb.co.uk', glyph: 'globe', tone: 'blue' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org', glyph: 'globe', tone: 'slate' },
@@ -84,9 +85,9 @@ export const browserApp = {
     const settingsPanel = root.querySelector('#browserSettings');
     const settingsBody = root.querySelector('#browserSettingsBody');
     const BROWSER_KEY = 'rohanos.browser.settings.v1';
-    const browserDefaults = { theme: 'ocean', searchEngine: 'rohansweb', shortcuts: true, extensions: { quickLinks: true, themePacks: true, privacyCentre: true } };
+    const browserDefaults = { theme: 'ocean', searchEngine: 'nexora', shortcuts: true, extensions: { quickLinks: true, themePacks: true, privacyCentre: true } };
     let browserPrefs = (() => { try { return { ...browserDefaults, ...JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}'), extensions: { ...browserDefaults.extensions, ...(JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}').extensions || {}) } }; } catch { return structuredClone(browserDefaults); } })();
-    if (browserPrefs.searchEngine === 'duckduckgo') browserPrefs.searchEngine = 'rohansweb';\n    const saveBrowserPrefs = () => { localStorage.setItem(BROWSER_KEY, JSON.stringify(browserPrefs)); applyBrowserPrefs(); };
+    if (browserPrefs.searchEngine === 'duckduckgo' || browserPrefs.searchEngine === 'rohansweb') browserPrefs.searchEngine = 'nexora';\n    const saveBrowserPrefs = () => { localStorage.setItem(BROWSER_KEY, JSON.stringify(browserPrefs)); applyBrowserPrefs(); };
     function applyBrowserPrefs() {
       root.querySelector('.browser').dataset.browserTheme = browserPrefs.theme;
       root.querySelector('.browser-shortcuts').hidden = !browserPrefs.shortcuts || !browserPrefs.extensions.quickLinks;
@@ -96,7 +97,7 @@ export const browserApp = {
       if (tab === 'privacy' && !browserPrefs.extensions.privacyCentre) tab = 'general';
       root.querySelectorAll('[data-browser-tab]').forEach(button => button.classList.toggle('active', button.dataset.browserTab === tab));
       if (tab === 'general') {
-        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option>'+(browserPrefs.extensions.themePacks?'<option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option>':'')+'</select></label><label>Search engine<select id="browserSearchEngine"><option value="rohansweb">Rohan’s Web Search</option><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
+        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option>'+(browserPrefs.extensions.themePacks?'<option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option>':'')+'</select></label><label>Search engine<select id="browserSearchEngine"><option value="nexora">Nexora Search (search.nex)</option><option value="rohansweb">Rohan’s Web Search</option><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
         settingsBody.querySelector('#browserTheme').value = browserPrefs.theme;
         settingsBody.querySelector('#browserSearchEngine').value = browserPrefs.searchEngine;
         settingsBody.querySelector('#browserShortcuts').checked = browserPrefs.shortcuts;
@@ -140,7 +141,7 @@ export const browserApp = {
       if (/^rohanos:\/\//i.test(text)) return text;
       if (/^https?:\/\//i.test(text)) return text;
       if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(text)) return 'https://' + text;
-      const engines = { rohansweb: 'https://search.rohansweb.co.uk/?q=', duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.rohansweb) + encodeURIComponent(text);
+      const engines = { nexora: 'https://search.rohansweb.co.uk/?q=', rohansweb: 'https://search.rohansweb.co.uk/?q=', duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.rohansweb) + encodeURIComponent(text);
     }
     function updateNav() {
       back.disabled = index <= 0;
@@ -159,6 +160,30 @@ export const browserApp = {
     async function go(value, push = true) {
       const target = normalize(value);
       if (!target) return;
+      let aliasHost = '';
+      try { aliasHost = new URL(target, location.href).hostname.toLowerCase(); } catch {}
+      if (aliasHost === 'search.nex') {
+        const parsed = new URL(target, location.href);
+        const searchUrl = new URL('https://search.rohansweb.co.uk/');
+        const q = parsed.searchParams.get('q');
+        if (q) searchUrl.searchParams.set('q', q);
+        return go(searchUrl.toString(), push);
+      }
+      if (aliasHost === 'nexdomain.co.nex') {
+        home.hidden = true; frame.hidden = false; settingsPanel.hidden = true;
+        url.value = 'https://NexDomain.co.nex/';
+        frame.setAttribute('sandbox','allow-scripts allow-forms allow-popups');
+        const projects = getProjects();
+        const published = projects.filter(project => project.published);
+        const rows = published.map(project => '<article class="domain-row"><div><b>'+String(project.name||'Untitled project').replace(/[&<>"]/g,'')+'</b><small>'+String(project.slug||'').replace(/[&<>"]/g,'')+'.nex · '+(project.kind==='site'?'Website':'App')+'</small></div><button data-open-project="'+String(project.id||'').replace(/[^a-zA-Z0-9_-]/g,'')+'">Open in Developer Studio</button></article>').join('');
+        frame.srcdoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexDomain</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#ffe1bd,transparent 32%),linear-gradient(135deg,#fff8ef,#f2f5fb);font:15px Inter,Arial;color:#1d2b40}.wrap{max-width:1000px;margin:auto;padding:42px 28px}.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:-.04em}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#ff9b50,#e45b22);display:grid;place-items:center;color:#fff;font-size:22px}.hero{margin:28px 0;padding:36px;border-radius:26px;background:linear-gradient(120deg,#172b47,#254c69 65%,#e86e32);color:#fff;box-shadow:0 22px 60px #253e5b28}.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:800;color:#ffd2a8}.hero h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.06em;margin:14px 0}.hero p{color:#e3edf4;line-height:1.7;max-width:650px}.btn,button{border:0;border-radius:11px;background:#ef792f;color:white;padding:12px 16px;font-weight:800;cursor:pointer}.panel{background:#fff;border:1px solid #e6eaf0;border-radius:20px;padding:24px;margin-top:20px;box-shadow:0 12px 34px #253e5b0b}.panel h2{margin:0 0 6px}.muted{color:#748197;line-height:1.6}.domain-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #edf0f4}.domain-row:last-child{border:0}.domain-row small{display:block;color:#77849a;margin-top:5px}.empty{padding:25px;border:1px dashed #d4dce7;border-radius:14px;color:#718096}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}@media(max-width:600px){.wrap{padding:20px 14px}.hero{padding:25px}.domain-row{align-items:flex-start;flex-direction:column}}
+</style></head><body><main class="wrap"><div class="brand"><span class="mark">N</span>NEXDOMAIN</div><section class="hero"><span class="eyebrow">YOUR DOMAINS · YOUR PROJECTS</span><h1>Every project deserves an address.</h1><p>Manage your Nexora project addresses and connect your websites from one place. Create and publish projects in Developer Studio, then open them in Nexora Browser.</p><div class="actions"><button onclick="parent.postMessage('rohanos://app/developer-studio','*')">Open Developer Studio</button></div></section><section class="panel"><h2>Your published addresses</h2><p class="muted">Published websites and apps saved on this device.</p>${rows || '<div class="empty">No published projects yet. Open Developer Studio, create a website or app, and choose Publish to give it a .nex address.</div>'}</section><section class="panel"><h2>How domains work</h2><p class="muted"><b>.nex addresses</b> are internal Nexora Browser addresses. They are not public DNS domains. To connect a public domain you own, use the hosting provider's custom-domain settings and DNS records.</p></section></main><script>document.addEventListener('click',e=>{const b=e.target.closest('[data-open-project]');if(b)parent.postMessage('rohanos://app/developer-studio?project='+encodeURIComponent(b.dataset.openProject),'*')})</script></body></html>`;
+        status.textContent = 'NexDomain · Domain manager';
+        if (push) { history = history.slice(0, index + 1); history.push('https://nexdomain.co.nex/'); index = history.length - 1; }
+        updateNav();
+        return;
+      }
       if (target.startsWith('rohanos://app/')) {
         window.RohanOS?.openApp(target.slice('rohanos://app/'.length).split(/[?#]/)[0]);
         status.textContent = 'Opening RohanOS app';
@@ -205,7 +230,7 @@ export const browserApp = {
         try {
           const hostname = new URL(target).hostname;
           project = findLocalDomain(hostname);
-          if (!project && hostname.endsWith('.next') && cloudConfigured()) project = await cloudResolveDomain(hostname);
+          if (!project && (hostname.endsWith('.nex') || hostname.endsWith('.next')) && cloudConfigured()) project = await cloudResolveDomain(hostname);
         } catch { /* external URL */ }
         if (project) { frame.srcdoc = projectDocument(project); status.textContent = project.name + ' · RohanOS .next'; }
         else { frame.src = target; status.textContent = 'Loading ' + target.replace(/^https?:\/\//, '') + '…'; }
