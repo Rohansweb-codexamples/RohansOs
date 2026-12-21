@@ -127,10 +127,11 @@
 .setup-screen {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   z-index: 1150;
   display: grid;
   grid-template-columns: minmax(280px, 32%) 1fr;
-  overflow: auto;
+  overflow: hidden;
   color: #eef6ff;
   background:
     radial-gradient(70% 70% at 85% 20%, rgba(28, 120, 200, 0.4), transparent 65%),
@@ -163,8 +164,10 @@
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  min-height: 100dvh;
-  padding: clamp(24px, 5vw, 60px) clamp(24px, 6vw, 90px);
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 42px) clamp(24px, 6vw, 90px);
 }
 .setup-top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; letter-spacing: 1.6px; color: #8fd0ff; font-weight: 700; }
 .setup-top-note { color: #6f8ca8; font-weight: 500; letter-spacing: 0.4px; }
@@ -347,3 +350,18 @@
 .setup-mfa-enrol label{display:grid;gap:7px;font-size:13px;font-weight:600}
 .setup-mfa-enrol input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--setup-border,rgba(255,255,255,.18));border-radius:12px;background:rgba(255,255,255,.07);color:inherit;font:inherit}
 .setup-mfa-enrol .setup-mfa-secret{font-family:monospace;letter-spacing:.06em}
+
+/* Keep first-run setup inside one screen instead of making the wizard scroll. */
+.setup-content{min-height:0;overflow:hidden;padding:clamp(10px,2vh,22px) 0;gap:0}
+.setup-content .setup-lead{margin-bottom:clamp(10px,1.8vh,20px);line-height:1.55}
+.setup-content .setup-art{width:58px;height:58px;border-radius:17px;margin-bottom:12px}
+.setup-content .setup-art .glyph{width:28px;height:28px}
+.setup-content .setup-fields{gap:10px;margin-bottom:8px}
+.setup-content .setup-mfa-card{padding:12px;margin:10px 0}
+.setup-content .setup-mfa-enrol{gap:8px;margin:10px 0;max-width:380px}
+.setup-content .setup-mfa-qr{width:140px;height:140px}
+.setup-content .setup-summary{gap:6px}
+.setup-content .setup-summary div{padding:7px 10px}
+.setup-actions{flex:none;padding-top:12px}
+@media(max-height:760px){.setup-main{padding-top:16px;padding-bottom:16px}.setup-content{padding:8px 0}.setup-content h1{font-size:clamp(24px,3.3vw,34px);margin:6px 0 8px}.setup-content .setup-lead{font-size:12px;margin-bottom:10px}.setup-content .setup-art{display:none}.setup-content .setup-use-card{min-height:135px;padding:14px}.setup-content .setup-wallpaper-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.setup-content .setup-mfa-card{padding:9px;margin:7px 0}.setup-content .setup-mfa-qr{width:112px;height:112px}}
+@media(max-width:860px){.setup-main{height:calc(100dvh - 64px);padding:14px 20px 16px}.setup-content{overflow:hidden}.setup-content .setup-wallpaper-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
