@@ -172,7 +172,7 @@ function stepNexora() {
     <p class="setup-lead">Sign in once to connect this RohanOS PC to your Nexora apps, App Store, backups and account.</p>
     <div class="setup-nexora-box">
       <div class="setup-nexora-mark">N</div>
-      <div><b>One Nexora account across your devices</b><small>${draft.accountType === 'business' ? 'Sign in is required to sync your files and settings across devices.'}</small></div>
+      <div><b>One Nexora account across your devices</b><small>${draft.accountType === 'business' ? 'Sign in is required to sync your files and settings across devices.' : 'Sign in to sync your personal files, settings and apps across devices.'}</small></div>
     </div>
     ${cloudConfigured() ? `
       <div class="setup-fields">
