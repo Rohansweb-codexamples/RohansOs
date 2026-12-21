@@ -18,8 +18,10 @@ async function loadAccount(){
   $('#verifiedStatus').textContent=user.email_confirmed_at?'Email verified':'Verification pending';
   $('#verifiedStatus').classList.toggle('verified',!!user.email_confirmed_at);
   try { const profile=await cloudGetProfile(); if(profile?.display_name) $('#displayName').value=profile.display_name; } catch(error) { tell('Your account is open, but profile details could not be loaded: '+error.message,'warning'); }
-  if(new URLSearchParams(location.search).get('reset')==='1') tell('Set your new Nexora password in Password and security below.','success');\n  await checkMfaChallenge();
-  loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});\n  refreshMfa();
+  if(new URLSearchParams(location.search).get('reset')==='1') tell('Set your new Nexora password in Password and security below.','success');
+  await checkMfaChallenge();
+  loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});
+  refreshMfa();
 }
 $('#loginButton').onclick=async()=>{
   const button=$('#loginButton'); busy(button,true,'Signing in…');
@@ -102,7 +104,7 @@ async function refreshMfa() {
 }
 $('#saveAccountPin')?.addEventListener('click',async()=>{
   const pin=$('#accountPin').value, confirmPin=$('#accountPinConfirm').value;
-  if(!/^\\d{4,8}$/.test(pin)){tell('Choose a PIN containing 4 to 8 digits.','error');return;}
+  if(!/^\d{4,8}$/.test(pin)){tell('Choose a PIN containing 4 to 8 digits.','error');return;}
   if(pin!==confirmPin){tell('The PIN entries do not match.','error');return;}
   try{await cloudSetAccountPin(pin);$('#accountPin').value='';$('#accountPinConfirm').value='';tell('Your Nexora account PIN has been saved securely.','success');}
   catch(error){tell(error.message,'error');}
@@ -123,7 +125,7 @@ $('#startMfa')?.addEventListener('click',async()=>{
 });
 $('#verifyMfa')?.addEventListener('click',async()=>{
   const code=$('#mfaCode').value.trim();
-  if(!pendingMfaFactor||!/^\\d{6}$/.test(code)){tell('Enter the six-digit code from your authenticator.','error');return;}
+  if(!pendingMfaFactor||!/^\d{6}$/.test(code)){tell('Enter the six-digit code from your authenticator.','error');return;}
   try{await cloudVerifyTotpEnrollment(pendingMfaFactor,code);pendingMfaFactor=null;$('#mfaEnroll').hidden=true;$('#mfaCode').value='';await refreshMfa();tell('Multi-factor authentication is now enabled.','success');}
   catch(error){tell(error.message,'error');}
 });
@@ -138,6 +140,8 @@ async function checkMfaChallenge() {
       panel.hidden=true;
       $('#accountContent').classList.remove('mfa-locked');
       if(new URLSearchParams(location.search).get('return')==='rohanos')location.href='index.html';
+    else if(new URLSearchParams(location.search).get('return')==='nexora')location.href='nexora.html';
+      else if(new URLSearchParams(location.search).get('return')==='nexora')location.href='nexora.html';
       return;
     }
     const factors=await cloudListMfaFactors();
@@ -148,11 +152,11 @@ async function checkMfaChallenge() {
     panel.hidden=false;
     $('#accountContent').classList.add('mfa-locked');
     tell('Enter the code from your authenticator to finish signing in.','warning');
-  } catch(error) { tell('MFA verification is required: '+error.message,'error'); }
+  } catch(error) { $('#accountContent').classList.add('mfa-locked'); panel.hidden=false; tell('MFA verification is required: '+error.message,'error'); }
 }
 $('#completeMfa')?.addEventListener('click',async()=>{
   const code=$('#mfaLoginCode').value.trim();
-  if(!activeMfaChallenge||!/^\\d{6}$/.test(code)){tell('Enter the six-digit authenticator code.','error');return;}
+  if(!activeMfaChallenge||!/^\d{6}$/.test(code)){tell('Enter the six-digit authenticator code.','error');return;}
   try{
     await cloudVerifyMfaChallenge(activeMfaChallenge.factorId,activeMfaChallenge.challengeId,code);
     activeMfaChallenge=null;$('#mfaChallenge').hidden=true;$('#mfaLoginCode').value='';$('#accountContent').classList.remove('mfa-locked');
