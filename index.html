@@ -193,18 +193,20 @@
   </div>
 </div>
 <script type="module">
-  import('./src/main.js').catch(error => {
+  function showStartupError(error) {
+    if (document.getElementById('rohanosStartupError')) return;
     const panel = document.createElement('section');
+    panel.id = 'rohanosStartupError';
     panel.setAttribute('role', 'alert');
-    panel.style.cssText = 'position:fixed;inset:20px;z-index:999999;display:grid;place-content:center;gap:14px;padding:28px;border-radius:22px;background:#fff7ed;color:#24170f;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 20px 80px #0008;overflow:auto';
+    panel.style.cssText = 'position:fixed;inset:20px;z-index:999999;display:grid;align-content:center;gap:14px;padding:28px;border-radius:22px;background:#fff7ed;color:#24170f;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 20px 80px #0008;overflow:auto';
     const heading = document.createElement('h1');
     heading.textContent = 'RohanOS could not start';
     heading.style.cssText = 'margin:0;font-size:26px';
     const message = document.createElement('p');
-    message.textContent = 'The browser loaded the page, but an error stopped the RohanOS app from starting. This is not a JavaScript-disabled setting.';
+    message.textContent = 'The page loaded, but an error stopped RohanOS from starting. This is an app startup error, not a JavaScript-disabled setting.';
     message.style.margin = '0';
     const details = document.createElement('pre');
-    details.textContent = String(error?.stack || error?.message || error);
+    details.textContent = String(error?.stack || error?.reason?.stack || error?.message || error?.reason || error);
     details.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;padding:14px;border-radius:12px;background:#ffead5;color:#542b12';
     const retry = document.createElement('button');
     retry.textContent = 'Reload RohanOS';
@@ -213,7 +215,10 @@
     panel.append(heading, message, details, retry);
     document.body.append(panel);
     console.error('RohanOS startup failed:', error);
-  });
+  }
+  window.addEventListener('error', event => showStartupError(event.error || event.message));
+  window.addEventListener('unhandledrejection', event => showStartupError(event.reason));
+  import('./src/main.js').catch(showStartupError);
 </script>
 </body>
 </html>
