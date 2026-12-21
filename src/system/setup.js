@@ -198,7 +198,7 @@ function stepMfa() {
       <div class="setup-mfa-icon">${glyph('shield')}</div>
       <div><b>Two-step verification</b><small>Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. You will enter a fresh six-digit code when signing in.</small></div>
     </div>
-    <div id="setupMfaStatus" class="setup-nexora-status">${setup.verified ? 'Authenticator verified for this Nexora account.' : setup.factorId ? 'Scan the QR code and verify the code to finish.' : 'MFA is optional during setup. You can skip this step.'}</div>
+    <div id="setupMfaStatus" class="setup-nexora-status">${setup.verified ? 'Authenticator verified for this Nexora account.' : setup.existing ? 'Your existing authenticator is ready. Verify it to continue.' : setup.factorId ? 'Scan the QR code and verify the code to finish.' : 'MFA is optional during setup. You can skip this step.'}</div>
     ${setup.existing ? `
       <div class="setup-mfa-enrol"><p>Your authenticator is already connected. Enter its current code to verify your sign-in.</p><label>Six-digit verification code<input id="setupMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><button class="btn primary" id="setupMfaVerify" type="button" ${setup.verified ? 'disabled' : ''}>${setup.verified ? 'Verified' : 'Verify and continue'}</button></div>` : setup.qrCode ? `
       <div class="setup-mfa-enrol">
@@ -530,7 +530,7 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy }, nexoraConnected: false, mfaSetup: { verified: false } };
+  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy }, nexoraConnected: false, pin: '', mfaSetup: { verified: false } };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
