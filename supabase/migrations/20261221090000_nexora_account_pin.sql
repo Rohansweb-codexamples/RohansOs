@@ -55,3 +55,10 @@ revoke all on function public.nexora_remove_account_pin() from public,anon;
 grant execute on function public.nexora_set_account_pin(text) to authenticated;
 grant execute on function public.nexora_verify_account_pin(text) to authenticated;
 grant execute on function public.nexora_remove_account_pin() to authenticated;
+
+create or replace function public.nexora_has_account_pin()
+returns boolean language sql security definer set search_path=public,auth as $$
+  select exists(select 1 from public.nexora_account_pins where user_id=auth.uid());
+$$;
+revoke all on function public.nexora_has_account_pin() from public,anon;
+grant execute on function public.nexora_has_account_pin() to authenticated;
