@@ -6,7 +6,10 @@ export const WALLPAPERS = [
   { id: 'aurora', name: 'Aurora', hint: 'Teal and violet glow' },
   { id: 'abstract', name: 'Ribbon', hint: 'Folded glass ribbons' },
   { id: 'solid', name: 'Midnight', hint: 'Clean navy gradient' },
-  { id: 'ember', name: 'Ember glow', hint: 'Warm orange and sunset light' }
+  { id: 'ember', name: 'Ember glow', hint: 'Warm orange and sunset light' },
+  { id: 'material', name: 'Material colour', hint: 'Layered Google-inspired colour' },
+  { id: 'northern', name: 'Northern lights', hint: 'Deep blue and aurora glow' },
+  { id: 'sunrise', name: 'Sunrise', hint: 'Warm rose and golden light' }
 ];
 
 export const ACCENTS = [
@@ -34,6 +37,9 @@ export const DEFAULTS = {
   transparency: true,
   animations: true,
   taskbar: 'center',
+  taskbarStyle: 'windows',
+  taskbarPosition: 'bottom',
+  taskbarSize: 'comfortable',
   clock24: true,
   showSeconds: false,
   showDesktopIcons: true,
@@ -126,6 +132,9 @@ export function applySettings() {
   }
   root.dataset.wallpaper = wallpaperId;
   root.dataset.taskbar = state.taskbar;
+  root.dataset.taskbarStyle = ['windows','classic','dock','floating'].includes(state.taskbarStyle) ? state.taskbarStyle : 'windows';
+  root.dataset.taskbarPosition = state.taskbarPosition === 'top' ? 'top' : 'bottom';
+  root.dataset.taskbarSize = ['compact','comfortable','large'].includes(state.taskbarSize) ? state.taskbarSize : 'comfortable';
   root.classList.toggle('theme-light', state.theme === 'light');
   root.classList.toggle('no-transparency', !state.transparency);
   root.classList.toggle('reduce-motion', state.reduceMotion || !state.animations);
