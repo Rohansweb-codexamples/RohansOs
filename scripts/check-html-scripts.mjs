@@ -11,12 +11,12 @@ try {
   for (const page of pages) {
     if (!fs.existsSync(page)) continue;
     const html = fs.readFileSync(page, 'utf8');
-    const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
     let inlineIndex = 0;
     for (const match of scripts) {
       const attrs = match[1] || '';
       const source = match[2] || '';
-      if (/\\bsrc\\s*=/i.test(attrs) || /type\\s*=\\s*["']application\\/(?:json|ld\\+json)["']/i.test(attrs) || !source.trim()) continue;
+      if (/\bsrc\s*=/i.test(attrs) || /type\s*=\s*["']application\/(?:json|ld\+json)["']/i.test(attrs) || !source.trim()) continue;
       const file = path.join(tempDir, page.replace(/[^a-z0-9]/gi, '_') + '-' + (++inlineIndex) + '.mjs');
       fs.writeFileSync(file, source);
       const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
