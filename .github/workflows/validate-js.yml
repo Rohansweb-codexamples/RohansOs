@@ -1,7 +1,7 @@
 name: Validate RohanOS JavaScript
 on:
   push:
-    branches: [main]
+    branches: [main, desktop-rebuild]
   pull_request:
     branches: [main]
 jobs:
@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check JavaScript source files
         run: |
-          find src apps -name '*.js' -print0 | xargs -0 -n1 node --check
+          find src apps scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Check inline JavaScript in HTML pages
+        run: node scripts/check-html-scripts.mjs
