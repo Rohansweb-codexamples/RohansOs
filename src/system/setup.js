@@ -19,6 +19,7 @@ const STEPS = [
   { id: 'businessDevice', label: 'Company device' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
+  { id: 'taskbar', label: 'Taskbar' },
   { id: 'wallpaper', label: 'Wallpaper' },
   { id: 'ready', label: 'Ready' }
 ];
@@ -259,9 +260,15 @@ function stepAppearance() {
       <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Cloud light</b><small>Bright and airy</small></button>
     </div>
     <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>
-    <h2 class="setup-subhead">Choose your taskbar</h2>
-    <p class="setup-lead">Pick a familiar Windows bar, a classic layout or a Linux-inspired dock.</p>
-    <div class="taskbar-style-grid setup-taskbar-grid">${[['windows','Windows 11','Centred and familiar'],['classic','Classic','Left aligned'],['dock','Linux dock','Compact dock'],['floating','Floating','Detached glass']].map(([id,name,desc]) => `<button class="taskbar-style-option${(draft.taskbarStyle || 'windows') === id ? ' selected' : ''}" data-setup-taskbar-style="${id}" data-style="${id}"><span class="taskbar-style-preview"></span><b>${name}</b><small>${desc}</small></button>`).join('')}</div>
+`;
+}
+
+function stepTaskbar() {
+  return `
+    <span class="setup-kicker">PERSONALISE YOUR DESKTOP</span>
+    <h1>Choose your taskbar</h1>
+    <p class="setup-lead">Choose a Windows-style taskbar, a classic layout or a Linux-inspired dock. You can change it later in Settings.</p>
+    <div class="taskbar-style-grid setup-taskbar-grid">${[['windows','Windows 11','Centred and familiar'],['classic','Classic','Left aligned'],['dock','Linux dock','Compact app dock'],['floating','Floating','Detached glass']].map(([id,name,desc]) => `<button class="taskbar-style-option${(draft.taskbarStyle || 'windows') === id ? ' selected' : ''}" data-setup-taskbar-style="${id}" data-style="${id}"><span class="taskbar-style-preview"></span><b>${name}</b><small>${desc}</small></button>`).join('')}</div>
     <div class="setup-taskbar-position"><span>Taskbar position</span><button type="button" class="seg-btn${(draft.taskbarPosition || 'bottom') === 'bottom' ? ' active' : ''}" data-setup-taskbar-position="bottom">Bottom</button><button type="button" class="seg-btn${draft.taskbarPosition === 'top' ? ' active' : ''}" data-setup-taskbar-position="top">Top</button></div>`;
 }
 function stepWallpaper() {
@@ -293,7 +300,7 @@ function stepReady() {
     </div>`;
 }
 
-const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, mfa: stepMfa, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, wallpaper: stepWallpaper, ready: stepReady };
+const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, mfa: stepMfa, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, taskbar: stepTaskbar, wallpaper: stepWallpaper, ready: stepReady };
 
 function activeSteps() { return STEPS.filter(item => item.id !== 'businessDevice' || draft.accountType === 'business'); }
 
