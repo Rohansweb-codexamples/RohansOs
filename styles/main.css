@@ -224,6 +224,10 @@ kbd {
 .desktop-icons {
   position: absolute;
   z-index: 2;
+  display: flex;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
   top: 14px;
   left: 12px;
   bottom: calc(var(--taskbar-h) + 10px);
