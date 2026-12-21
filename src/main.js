@@ -4,7 +4,7 @@ import { initWindowManager, openApp, openFile } from './system/window-manager.js
 import { initShell, startDesktop } from './system/shell.js';
 import { startSession, lockSession, signOutSession, restartSession, shutdownSession, isSetupComplete } from './system/setup.js';
 import { toast } from './system/ui.js';
-import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy, cloudGetDesktopSnapshot, cloudSaveDesktopSnapshot } from './system/cloud.js';
+import { cloudConfigured, cloudAdminListSystemApps, cloudUser, cloudRegisterDevice, cloudGetCurrentDevicePolicy, cloudGetDesktopSnapshot, cloudSaveDesktopSnapshot, cloudGetMfaAssurance } from './system/cloud.js';
 import { installProject, uninstallProject, getCustomAppsSnapshot, restoreCustomAppsSnapshot } from './system/custom-apps.js';
 
 applySettings();
@@ -97,9 +97,7 @@ async function launchDesktop() {
     window.location.assign(new URL('../account.html?return=rohanos', import.meta.url));
     return;
   }
-  startDesktop();
-
-  Promise.resolve().then(async () => {
+  try {\n    const assurance = await cloudGetMfaAssurance();\n    if (assurance.nextLevel === 'aal2' && assurance.currentLevel !== 'aal2') {\n      window.location.assign(new URL('../account.html?return=rohanos&mfa=required', import.meta.url));\n      return;\n    }\n  } catch (error) { console.info('Nexora MFA assurance check unavailable:', error.message); }\n  startDesktop();\n\n  Promise.resolve().then(async () => {
     await initialiseDesktopSync(user);
 
     let deviceKey = localStorage.getItem('rohanos.device.key');
