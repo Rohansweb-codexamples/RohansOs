@@ -24,7 +24,7 @@ export const DEFAULTS = {
   setupComplete: false,
   userName: 'Rohan',
   deviceName: 'ROHAN-PC',
-  pin: '1234',
+  pin: '',
   avatarColor: '#ff9b54',
   region: 'GB',
   keyboard: 'United Kingdom',
