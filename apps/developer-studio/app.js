@@ -121,12 +121,12 @@ export const developerStudioApp = {
       if (!active) return;
       const suggested = slugify(active.slug || active.name);
       modal.hidden = false;
-      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal"><h2>Publish your project</h2><p>Choose its RohanOS address. Anyone with the address can view a published website or app listing.</p><label>RohanOS domain<input id="devDomainInput" value="${esc(suggested)}" maxlength="42"></label><div class="dev-cloud-note"><b id="devDomainPreview">${esc(suggested)}.next</b><br>RohanOS internal domain · not a public DNS domain</div><div class="dev-modal-actions"><button class="btn" id="devPublishCancel">Cancel</button><button class="btn primary" id="devPublishConfirm">Publish</button></div></div>`;
+      modal.innerHTML = `<div class="dev-modal-backdrop"></div><div class="dev-modal"><h2>Publish your project</h2><p>Choose its RohanOS address. Anyone with the address can view a published website or app listing.</p><label>RohanOS domain<input id="devDomainInput" value="${esc(suggested)}" maxlength="42"></label><div class="dev-cloud-note"><b id="devDomainPreview">${esc(suggested)}.nex</b><br>RohanOS internal domain · not a public DNS domain</div><div class="dev-modal-actions"><button class="btn" id="devPublishCancel">Cancel</button><button class="btn primary" id="devPublishConfirm">Publish</button></div></div>`;
       const close = () => { modal.hidden = true; };
       modal.querySelector('.dev-modal-backdrop').onclick = close;
       modal.querySelector('#devPublishCancel').onclick = close;
       const domainInput = modal.querySelector('#devDomainInput');
-      domainInput.oninput = () => { modal.querySelector('#devDomainPreview').textContent = slugify(domainInput.value) + '.next'; };
+      domainInput.oninput = () => { modal.querySelector('#devDomainPreview').textContent = slugify(domainInput.value) + '.nex'; };
       modal.querySelector('#devPublishConfirm').onclick = async () => {
         const slug = slugify(domainInput.value);
         if (slug === 'rohanos') { api.toast('That domain is reserved for the RohanOS portal.'); return; }
@@ -141,8 +141,8 @@ export const developerStudioApp = {
             active.cloudId = record.id;
             await cloudClaimDomain(record.id, slug + '.nex');
             saveProject(active);
-            api.toast('Published to ' + slug + '.next');
-          } else { api.toast('Published on this device at ' + slug + '.next. Connect Supabase to share it.'); }
+            api.toast('Published to ' + slug + '.nex');
+          } else { api.toast('Published on this device at ' + slug + '.nex. Connect Supabase to share it.'); }
           renderWorkspace();
         } catch (error) { active.published = false; saveProject(active); api.toast(error.message); }
       };
