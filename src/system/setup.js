@@ -406,8 +406,8 @@ function renderSetup() {
   };
   if (mfaVerify) mfaVerify.onclick = async () => {
     const codeInput = el('#setupMfaCode');
-    const code = (codeInput?.value || '').replace(/\\D/g, '');
-    if (!/^\\d{6}$/.test(code)) {
+    const code = (codeInput?.value || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(code)) {
       if (mfaStatus) mfaStatus.textContent = 'Enter the six-digit code from your authenticator app.';
       codeInput?.focus();
       return;
@@ -427,7 +427,7 @@ function renderSetup() {
     }
   };
   const mfaCode = el('#setupMfaCode');
-  if (mfaCode) mfaCode.oninput = () => { mfaCode.value = mfaCode.value.replace(/\\D/g, '').slice(0, 6); };
+  if (mfaCode) mfaCode.oninput = () => { mfaCode.value = mfaCode.value.replace(/\D/g, '').slice(0, 6); };
 
   const businessEnroll = el('#setupBusinessEnroll');
   if (businessEnroll) businessEnroll.onclick = async () => {
