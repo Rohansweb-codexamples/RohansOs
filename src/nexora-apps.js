@@ -40,4 +40,4 @@ $('#guestJoin').onclick=async()=>{try{const p=newPeer();await p.setRemoteDescrip
 $('#copyOffer').onclick=()=>navigator.clipboard.writeText($('#hostOffer').value).then(()=>toast('Offer copied')).catch(()=>toast('Select and copy the offer manually'));$('#copyAnswer').onclick=()=>navigator.clipboard.writeText($('#guestAnswer').value).then(()=>toast('Answer copied')).catch(()=>toast('Select and copy the answer manually'));
 $('#stopShare').onclick=()=>{stream?.getTracks().forEach(t=>t.stop());peer?.close();peer=null;stream=null;$('#screenView').hidden=true;$('#remoteStatus').textContent='Sharing stopped'};
 $('#fullscreenRemote').onclick=()=>$('#remoteVideo').requestFullscreen?.();
-renderCatalog();renderLibrary();$('#appFrame').srcdoc=fullHTML(readEditor());
+renderCatalog();renderLibrary();$('#appFrame').srcdoc=fullHTML(readEditor());const requestedPage=new URLSearchParams(location.search).get('view');if(requestedPage==='domains'||requestedPage==='search')go(requestedPage);
