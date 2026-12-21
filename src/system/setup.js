@@ -1,7 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice, cloudHasAccountPin, cloudVerifyAccountPin } from './cloud.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice, cloudHasAccountPin, cloudVerifyAccountPin, cloudListMfaFactors, cloudEnrollTotp, cloudVerifyTotpEnrollment } from './cloud.js';
 
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,6 +15,7 @@ const STEPS = [
   { id: 'account', label: 'Profile' },
   { id: 'security', label: 'PIN' },
   { id: 'nexora', label: 'Nexora sign-in' },
+  { id: 'mfa', label: 'Authenticator' },
   { id: 'businessDevice', label: 'Company device' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
@@ -184,6 +185,33 @@ function stepNexora() {
     <div class="setup-hint">Your device PIN is for this device. Your Nexora password protects your account. Business device enrolment remains optional.</div>`;
 }
 
+function stepMfa() {
+  const setup = draft.mfaSetup || {};
+  const business = draft.accountType === 'business';
+  return `
+    <span class="setup-kicker">NEXORA ACCOUNT SECURITY</span>
+    <h1>Protect your Nexora account</h1>
+    <p class="setup-lead">${business
+      ? 'Authenticator verification is strongly recommended for business accounts, especially administrators and managers.'
+      : 'Add another layer of protection with an authenticator app. You can also do this later in Nexora Account settings.'}</p>
+    <div class="setup-mfa-card">
+      <div class="setup-mfa-icon">${glyph('shield')}</div>
+      <div><b>Two-step verification</b><small>Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. You will enter a fresh six-digit code when signing in.</small></div>
+    </div>
+    <div id="setupMfaStatus" class="setup-nexora-status">${setup.verified ? 'Authenticator verified for this Nexora account.' : setup.factorId ? 'Scan the QR code and verify the code to finish.' : 'MFA is optional during setup. You can skip this step.'}</div>
+    ${setup.qrCode ? `
+      <div class="setup-mfa-enrol">
+        <p>Scan this QR code in your authenticator app.</p>
+        <img class="setup-mfa-qr" src="${setup.qrCode}" alt="Authenticator setup QR code">
+        <label>Or enter this setup key manually<input class="setup-mfa-secret" readonly value="${setup.secret || ''}" onclick="this.select()"></label>
+        <label>Six-digit verification code<input id="setupMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
+        <button class="btn primary" id="setupMfaVerify" type="button" ${setup.verified ? 'disabled' : ''}>${setup.verified ? 'Verified' : 'Verify authenticator'}</button>
+      </div>` : `
+        <button class="btn primary" id="setupMfaStart" type="button" ${setup.verified ? 'disabled' : ''}>${setup.verified ? 'Authenticator enabled' : 'Set up authenticator'}</button>
+      `}
+    <div class="setup-hint">You can skip this step and enable MFA later in Nexora Account settings. Keep access to your authenticator app so you can sign in.</div>`;
+}
+
 function stepBusinessDevice() {
   return `
     <span class="setup-kicker">NEXORA BUSINESS · OPTIONAL</span>
@@ -259,7 +287,7 @@ function stepReady() {
     </div>`;
 }
 
-const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, wallpaper: stepWallpaper, ready: stepReady };
+const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, mfa: stepMfa, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, wallpaper: stepWallpaper, ready: stepReady };
 
 function activeSteps() { return STEPS.filter(item => item.id !== 'businessDevice' || draft.accountType === 'business'); }
 
@@ -273,7 +301,7 @@ function renderSetup() {
   el('#setupContent').innerHTML = STEP_VIEWS[current.id]();
   el('#setupBack').disabled = step === 0;
   el('#setupNext').textContent = step === steps.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : current.id === 'businessDevice' ? 'Skip for now' : 'Continue';
-  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', businessDevice:'building', privacy:'lock', appearance:'palette', wallpaper:'image', ready:'check' };
+  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', mfa:'shield', businessDevice:'building', privacy:'lock', appearance:'palette', wallpaper:'image', ready:'check' };
   if (!el('#setupContent .setup-art')) {
     const art = document.createElement('div');
     art.className = 'setup-art setup-step-art';
@@ -346,6 +374,61 @@ function renderSetup() {
       nexoraSignIn.disabled = false; nexoraSignIn.textContent = 'Sign in';
     }
   };
+  const mfaStart = el('#setupMfaStart');
+  const mfaVerify = el('#setupMfaVerify');
+  const mfaStatus = el('#setupMfaStatus');
+  if (mfaStart) mfaStart.onclick = async () => {
+    mfaStart.disabled = true;
+    mfaStart.textContent = 'Preparing authenticator…';
+    try {
+      const user = await cloudUser();
+      if (!user) throw new Error('Sign in to Nexora before setting up an authenticator.');
+      const factors = await cloudListMfaFactors();
+      const existing = (factors?.totp || []).find(factor => factor.status === 'verified');
+      if (existing) {
+        draft.mfaSetup = { verified: true, factorId: existing.id };
+        renderSetup();
+        return;
+      }
+      const result = await cloudEnrollTotp();
+      draft.mfaSetup = {
+        factorId: result.id,
+        qrCode: result.totp?.qr_code || '',
+        secret: result.totp?.secret || '',
+        verified: false
+      };
+      renderSetup();
+    } catch (error) {
+      if (mfaStatus) mfaStatus.textContent = error.message || 'Could not start authenticator setup.';
+      mfaStart.disabled = false;
+      mfaStart.textContent = 'Set up authenticator';
+    }
+  };
+  if (mfaVerify) mfaVerify.onclick = async () => {
+    const codeInput = el('#setupMfaCode');
+    const code = (codeInput?.value || '').replace(/\\D/g, '');
+    if (!/^\\d{6}$/.test(code)) {
+      if (mfaStatus) mfaStatus.textContent = 'Enter the six-digit code from your authenticator app.';
+      codeInput?.focus();
+      return;
+    }
+    mfaVerify.disabled = true;
+    mfaVerify.textContent = 'Verifying…';
+    try {
+      await cloudVerifyTotpEnrollment(draft.mfaSetup.factorId, code);
+      draft.mfaSetup.verified = true;
+      draft.mfaSetup.secret = '';
+      draft.mfaSetup.qrCode = '';
+      renderSetup();
+    } catch (error) {
+      if (mfaStatus) mfaStatus.textContent = error.message || 'That code could not be verified. Check the time on your device and try again.';
+      mfaVerify.disabled = false;
+      mfaVerify.textContent = 'Verify authenticator';
+    }
+  };
+  const mfaCode = el('#setupMfaCode');
+  if (mfaCode) mfaCode.oninput = () => { mfaCode.value = mfaCode.value.replace(/\\D/g, '').slice(0, 6); };
+
   const businessEnroll = el('#setupBusinessEnroll');
   if (businessEnroll) businessEnroll.onclick = async () => {
     const businessStatus = el('#setupBusinessStatus');
@@ -432,7 +515,7 @@ async function finishSetup() {
 
 export function startSetup(onDesktop) {
   desktopStarter = onDesktop;
-  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy }, nexoraConnected: false };
+  draft = { ...getSettings(), accountType: getSettings().accountType || 'personal', privacy: { ...getSettings().privacy }, nexoraConnected: false, mfaSetup: { verified: false } };
   step = 0;
   const screen = el('#setupScreen');
   if (!screen) return;
