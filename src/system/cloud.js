@@ -448,3 +448,48 @@ export async function cloudDeleteWorkspaceFile(path) {
   const { error } = await client.storage.from('nexora-workspace-files').remove([path]);
   if (error) throw error;
 }
+
+
+/* Nexora account security and music library helpers. */
+export async function cloudSetAccountPin(pin) {
+  const client = await getCloudClient();
+  const { data, error } = await client.rpc('nexora_set_account_pin', { p_pin: String(pin || '') });
+  if (error) throw error;
+  return data;
+}
+export async function cloudVerifyAccountPin(pin) {
+  const client = await getCloudClient();
+  const { data, error } = await client.rpc('nexora_verify_account_pin', { p_pin: String(pin || '') });
+  if (error) throw error;
+  return !!data;
+}
+export async function cloudRemoveAccountPin() {
+  const client = await getCloudClient();
+  const { error } = await client.rpc('nexora_remove_account_pin');
+  if (error) throw error;
+}
+export async function cloudListMfaFactors() {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) throw error;
+  return data;
+}
+export async function cloudEnrollTotp() {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'RohanOS authenticator' });
+  if (error) throw error;
+  return data;
+}
+export async function cloudVerifyTotpEnrollment(factorId, code) {
+  const client = await getCloudClient();
+  const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId });
+  if (challengeError) throw challengeError;
+  const { data, error } = await client.auth.mfa.verify({ factorId, challengeId: challenge.id, code: String(code || '').replace(/\s/g, '') });
+  if (error) throw error;
+  return data;
+}
+export async function cloudRemoveMfaFactor(factorId) {
+  const client = await getCloudClient();
+  const { error } = await client.auth.mfa.unenroll({ factorId });
+  if (error) throw error;
+}
