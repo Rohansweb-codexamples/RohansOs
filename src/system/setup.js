@@ -540,7 +540,7 @@ export function startSetup(onDesktop) {
     if (!capture(true)) return;
     const currentSteps = activeSteps();
     const currentId = currentSteps[step]?.id;
-    if (currentId === 'mfa' && draft.mfaSetup?.existing && !draft.mfaSetup.verified) {
+    if (currentId === 'mfa' && draft.mfaSetup?.factorId && !draft.mfaSetup.verified) {
       const status = el('#setupMfaStatus');
       if (status) status.textContent = 'Verify your existing authenticator before continuing.';
       return;
