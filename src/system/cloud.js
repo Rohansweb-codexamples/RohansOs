@@ -500,3 +500,22 @@ export async function cloudHasAccountPin() {
   if (error) throw error;
   return !!data;
 }
+
+export async function cloudGetMfaAssurance() {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
+  return data;
+}
+export async function cloudChallengeMfa(factorId) {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.mfa.challenge({ factorId });
+  if (error) throw error;
+  return data;
+}
+export async function cloudVerifyMfaChallenge(factorId, challengeId, code) {
+  const client = await getCloudClient();
+  const { data, error } = await client.auth.mfa.verify({ factorId, challengeId, code: String(code || '').replace(/\s/g, '') });
+  if (error) throw error;
+  return data;
+}
