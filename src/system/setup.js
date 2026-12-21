@@ -171,7 +171,7 @@ function stepNexora() {
     <p class="setup-lead">Sign in once to connect this RohanOS PC to your Nexora apps, App Store, backups and account.</p>
     <div class="setup-nexora-box">
       <div class="setup-nexora-mark">N</div>
-      <div><b>One Nexora account across your devices</b><small>${draft.accountType === 'business' ? 'Sign in with your Nexora account to use a Business workspace.' : 'You can skip this and connect later in Settings → Accounts.'}</small></div>
+      <div><b>One Nexora account across your devices</b><small>${draft.accountType === 'business' ? 'Sign in with your Nexora account to use a Business workspace.' : 'Sign in is required to sync your files and settings across devices.'}</small></div>
     </div>
     ${cloudConfigured() ? `
       <div class="setup-fields">
@@ -180,7 +180,7 @@ function stepNexora() {
       </div>
       <div class="setup-nexora-actions"><button class="btn primary" type="button" id="setupNexoraSignIn">Sign in</button><button class="btn" type="button" id="setupNexoraCreate">Create Nexora account</button></div>
     ` : `<div class="setup-hint">Nexora cloud isn't connected yet. You can finish setup and connect it later in Settings.</div>`}
-    <div class="setup-nexora-status" id="setupNexoraStatus">${draft.nexoraConnected ? 'Already connected to Nexora.' : draft.accountType === 'business' ? 'Sign in is required for a Business workspace.' : 'Not connected · This step is optional for personal devices.'}</div>
+    <div class="setup-nexora-status" id="setupNexoraStatus">${draft.nexoraConnected ? 'Already connected to Nexora.' : draft.accountType === 'business' ? 'Sign in is required to continue.' : 'Not connected · Sign in is required to continue.'}</div>
     <div class="setup-hint">Your RohanOS device profile and PIN work independently from your Nexora account. Business users must sign in here; device enrolment is a separate optional step.</div>`;
 }
 
@@ -442,8 +442,8 @@ export function startSetup(onDesktop) {
     if (!capture(true)) return;
     const currentSteps = activeSteps();
     const currentId = currentSteps[step]?.id;
-    if (currentId === 'nexora' && draft.accountType === 'business' && !draft.nexoraConnected) {
-      if (nexoraStatus) nexoraStatus.textContent = 'Sign in to your Nexora account to continue with a Business workspace. Device enrolment is optional on the next screen.';
+    if (currentId === 'nexora' && !draft.nexoraConnected) {
+      if (nexoraStatus) nexoraStatus.textContent = 'Sign in to your Nexora account to continue. This connects your RohanOS files and settings to your account.';
       return;
     }
     if (step < currentSteps.length - 1) {
