@@ -141,7 +141,7 @@ export const browserApp = {
       if (/^rohanos:\/\//i.test(text)) return text;
       if (/^https?:\/\//i.test(text)) return text;
       if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(text)) return 'https://' + text;
-      const engines = { nexora: 'https://search.rohansweb.co.uk/?q=', rohansweb: 'https://search.rohansweb.co.uk/?q=', duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.rohansweb) + encodeURIComponent(text);
+      const engines = { nexora: 'https://search.nex/?q=', rohansweb: 'https://search.rohansweb.co.uk/?q=', duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.rohansweb) + encodeURIComponent(text);
     }
     function updateNav() {
       back.disabled = index <= 0;
