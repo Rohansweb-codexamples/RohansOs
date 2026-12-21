@@ -1,7 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice } from './cloud.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice, cloudHasAccountPin, cloudVerifyAccountPin, cloudUser } from './cloud.js';
 
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -62,13 +62,13 @@ function capture(validate = true) {
   const pin = el('#setupPin');
   if (pin) {
     const value = pin.value.trim();
-    if (validate && !/^\d{4}$/.test(value)) {
+    if (validate && !/^\d{4,8}$/.test(value)) {
       const error = el('#setupPinError');
       if (error) error.textContent = 'Enter exactly four digits.';
       pin.focus();
       return false;
     }
-    if (/^\d{4}$/.test(value)) draft.pin = value;
+    if (/^\d{4,8}$/.test(value)) draft.pin = value;
   }
   return true;
 }
@@ -158,7 +158,7 @@ function stepSecurity() {
     <h1>Create your sign-in PIN</h1>
     <p class="setup-lead">This PIN unlocks this RohanOS device. It is separate from your Nexora password.</p>
     <div class="setup-fields">
-      <label>Four-digit device PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="4" value="${draft.pin || '1234'}" autocomplete="off"></label>
+      <label>Four to eight-digit device PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="8" value="${draft.pin || '1234'}" autocomplete="off"></label>
       <div class="setup-pin-note"><b>Only used on this device</b><small>Your device PIN is stored on this RohanOS installation. You can change it later in Settings.</small></div>
     </div>
     <div class="setup-field-error" id="setupPinError"></div>`;
@@ -406,7 +406,7 @@ function renderSetup() {
   const pinInput = el('#setupPin');
   if (pinInput) {
     pinInput.oninput = () => {
-      pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+      pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 8);
       const error = el('#setupPinError');
       if (error) error.textContent = '';
     };
@@ -524,15 +524,27 @@ function openSignin() {
   if (msg) msg.textContent = '';
 }
 
-function attemptSignin() {
+async function attemptSignin() {
   const s = getSettings();
   const input = el('#pinInput');
   const msg = el('#signinMsg');
-  if (!s.pin || (input && input.value === s.pin)) {
-    unlockAndStart();
+  const entered = input?.value || '';
+  if (!/^\d{4,8}$/.test(entered)) {
+    if (msg) msg.textContent = 'Enter your 4 to 8 digit PIN.';
     return;
   }
-  if (msg) msg.textContent = "That PIN isn't correct. Try again.";
+  try {
+    const user = await cloudUser();
+    if (user && await cloudHasAccountPin()) {
+      if (await cloudVerifyAccountPin(entered)) { unlockAndStart(); return; }
+      if (msg) msg.textContent = 'That Nexora account PIN is incorrect, or it is temporarily locked.';
+    } else if (!s.pin || entered === s.pin) {
+      unlockAndStart();
+      return;
+    } else if (msg) msg.textContent = "That PIN isn't correct. Try again.";
+  } catch (error) {
+    if (msg) msg.textContent = 'Could not verify your Nexora PIN. Check your connection and try again.';
+  }
   const form = el('#signinForm');
   if (form) {
     form.classList.remove('shake');
@@ -620,7 +632,7 @@ export function showLock(onUnlocked) {
       }
     };
     pin.oninput = () => {
-      pin.value = pin.value.replace(/\D/g, '').slice(0, 4);
+      pin.value = pin.value.replace(/\D/g, '').slice(0, 8);
     };
   }
   const options = el('#signinOptions');
