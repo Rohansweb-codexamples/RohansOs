@@ -97,12 +97,14 @@ async function launchDesktop() {
     window.location.assign(new URL('../account.html?return=rohanos', import.meta.url));
     return;
   }
-  // Local device sign-in stays local. MFA is requested by Nexora account/cloud areas, not for opening the desktop itself.
+  // Restore the account's desktop before drawing the shell. Rendering first and
+  // then replacing settings/files from the cloud caused the desktop to briefly
+  // initialise against one state and continue against another.
+  // Local device sign-in stays local. MFA is requested by Nexora account/cloud areas.
+  await initialiseDesktopSync(user);
   startDesktop();
 
   Promise.resolve().then(async () => {
-    await initialiseDesktopSync(user);
-
     let deviceKey = localStorage.getItem('rohanos.device.key');
     if (!deviceKey) {
       deviceKey = crypto.randomUUID();
