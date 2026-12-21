@@ -1,4 +1,4 @@
-import { cloudConfigured, getCloudClient, cloudUser, cloudSignIn, cloudSignOut, cloudGetProfile, cloudUpdateAccount, cloudSendPasswordReset, cloudListWorkspaceFiles, cloudUploadWorkspaceFile, cloudWorkspaceFileUrl, cloudDeleteWorkspaceFile } from './system/cloud.js';
+import { cloudConfigured, getCloudClient, cloudUser, cloudSignIn, cloudSignOut, cloudGetProfile, cloudUpdateAccount, cloudSendPasswordReset, cloudListWorkspaceFiles, cloudUploadWorkspaceFile, cloudWorkspaceFileUrl, cloudDeleteWorkspaceFile, cloudSetAccountPin, cloudRemoveAccountPin, cloudListMfaFactors, cloudEnrollTotp, cloudVerifyTotpEnrollment, cloudRemoveMfaFactor } from './system/cloud.js';
 
 const $ = selector => document.querySelector(selector);
 const notice = $('#notice');
@@ -19,7 +19,7 @@ async function loadAccount(){
   $('#verifiedStatus').classList.toggle('verified',!!user.email_confirmed_at);
   try { const profile=await cloudGetProfile(); if(profile?.display_name) $('#displayName').value=profile.display_name; } catch(error) { tell('Your account is open, but profile details could not be loaded: '+error.message,'warning'); }
   if(new URLSearchParams(location.search).get('reset')==='1') tell('You can now set a new password below.','success');
-  loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});
+  loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});\n  refreshMfa();
 }
 $('#loginButton').onclick=async()=>{
   const button=$('#loginButton'); busy(button,true,'Signing in…');
@@ -83,4 +83,46 @@ document.addEventListener('click',async event=>{
   const remove=event.target.closest('[data-file-delete]');
   if(download){try{location.href=await cloudWorkspaceFileUrl(download.dataset.fileDownload);}catch(error){tell(error.message,'error');}}
   if(remove){try{await cloudDeleteWorkspaceFile(remove.dataset.fileDelete);await loadAccountFiles();tell('File deleted.','success');}catch(error){tell(error.message,'error');}}
+});
+
+
+let pendingMfaFactor = null;
+async function refreshMfa() {
+  const status=$('#mfaStatus'), box=$('#mfaFactors');
+  if(!status||!box)return;
+  try {
+    const factors=await cloudListMfaFactors();
+    const verified=factors.totp?.filter(f=>f.status==='verified')||[];
+    status.textContent=verified.length?'MFA enabled':'MFA not enabled';
+    status.classList.toggle('verified',!!verified.length);
+    box.innerHTML=verified.map(f=>'<div class="account-file-row"><span>'+String(f.friendly_name||'Authenticator').replace(/[&<>"]/g,'')+'</span><span class="hint">Verified</span><button type="button" data-mfa-remove="'+f.id+'">Remove</button></div>').join('')||'<p class="hint">No verified authenticator is connected.</p>';
+    box.querySelectorAll('[data-mfa-remove]').forEach(button=>button.onclick=async()=>{if(!confirm('Remove this authenticator from your Nexora account?'))return;try{await cloudRemoveMfaFactor(button.dataset.mfaRemove);await refreshMfa();tell('Authenticator removed.','success');}catch(error){tell(error.message,'error');}});
+  } catch(error) { status.textContent='Unavailable'; tell('Could not load MFA settings: '+error.message,'warning'); }
+}
+$('#saveAccountPin')?.addEventListener('click',async()=>{
+  const pin=$('#accountPin').value, confirmPin=$('#accountPinConfirm').value;
+  if(!/^\\d{4,8}$/.test(pin)){tell('Choose a PIN containing 4 to 8 digits.','error');return;}
+  if(pin!==confirmPin){tell('The PIN entries do not match.','error');return;}
+  try{await cloudSetAccountPin(pin);$('#accountPin').value='';$('#accountPinConfirm').value='';tell('Your Nexora account PIN has been saved securely.','success');}
+  catch(error){tell(error.message,'error');}
+});
+$('#removeAccountPin')?.addEventListener('click',async()=>{
+  if(!confirm('Remove the PIN saved to your Nexora account?'))return;
+  try{await cloudRemoveAccountPin();tell('Your account PIN has been removed.','success');}
+  catch(error){tell(error.message,'error');}
+});
+$('#startMfa')?.addEventListener('click',async()=>{
+  try{
+    const result=await cloudEnrollTotp();pendingMfaFactor=result.id;
+    $('#mfaQr').innerHTML=result.totp.qr_code;
+    $('#mfaSecret').value=result.totp.secret;
+    $('#mfaEnroll').hidden=false;
+    tell('Scan the QR code with an authenticator app, then verify the code.','info');
+  }catch(error){tell(error.message,'error');}
+});
+$('#verifyMfa')?.addEventListener('click',async()=>{
+  const code=$('#mfaCode').value.trim();
+  if(!pendingMfaFactor||!/^\\d{6}$/.test(code)){tell('Enter the six-digit code from your authenticator.','error');return;}
+  try{await cloudVerifyTotpEnrollment(pendingMfaFactor,code);pendingMfaFactor=null;$('#mfaEnroll').hidden=true;$('#mfaCode').value='';await refreshMfa();tell('Multi-factor authentication is now enabled.','success');}
+  catch(error){tell(error.message,'error');}
 });
