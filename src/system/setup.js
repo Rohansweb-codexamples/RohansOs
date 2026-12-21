@@ -1,7 +1,7 @@
 import { getSettings, updateSettings, ACCENTS, WALLPAPERS } from './store.js';
 import { glyph } from './icons.js';
 import { toast } from './ui.js';
-import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice, cloudHasAccountPin, cloudVerifyAccountPin, cloudListMfaFactors, cloudEnrollTotp, cloudVerifyTotpEnrollment } from './cloud.js';
+import { cloudConfigured, cloudSignIn, cloudSignUp, cloudUser, cloudEnrollBusinessDevice, cloudHasAccountPin, cloudVerifyAccountPin, cloudListMfaFactors, cloudEnrollTotp, cloudVerifyTotpEnrollment, cloudChallengeMfa, cloudVerifyMfaChallenge, cloudSignOut } from './cloud.js';
 
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -159,7 +159,7 @@ function stepSecurity() {
     <h1>Create your sign-in PIN</h1>
     <p class="setup-lead">This PIN unlocks this RohanOS device. It is separate from your Nexora password.</p>
     <div class="setup-fields">
-      <label>Four to eight-digit device PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="8" value="${draft.pin || '1234'}" autocomplete="off"></label>
+      <label>Four to eight-digit device PIN<input id="setupPin" type="password" inputmode="numeric" maxlength="8" value="${draft.pin || ''}" autocomplete="off"></label>
       <div class="setup-pin-note"><b>Only used on this device</b><small>Your device PIN is stored on this RohanOS installation. You can change it later in Settings.</small></div>
     </div>
     <div class="setup-field-error" id="setupPinError"></div>`;
@@ -199,7 +199,8 @@ function stepMfa() {
       <div><b>Two-step verification</b><small>Use an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. You will enter a fresh six-digit code when signing in.</small></div>
     </div>
     <div id="setupMfaStatus" class="setup-nexora-status">${setup.verified ? 'Authenticator verified for this Nexora account.' : setup.factorId ? 'Scan the QR code and verify the code to finish.' : 'MFA is optional during setup. You can skip this step.'}</div>
-    ${setup.qrCode ? `
+    ${setup.existing ? `
+      <div class="setup-mfa-enrol"><p>Your authenticator is already connected. Enter its current code to verify your sign-in.</p><label>Six-digit verification code<input id="setupMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><button class="btn primary" id="setupMfaVerify" type="button" ${setup.verified ? 'disabled' : ''}>${setup.verified ? 'Verified' : 'Verify and continue'}</button></div>` : setup.qrCode ? `
       <div class="setup-mfa-enrol">
         <p>Scan this QR code in your authenticator app.</p>
         <img class="setup-mfa-qr" src="${setup.qrCode}" alt="Authenticator setup QR code">
@@ -386,7 +387,8 @@ function renderSetup() {
       const factors = await cloudListMfaFactors();
       const existing = (factors?.totp || []).find(factor => factor.status === 'verified');
       if (existing) {
-        draft.mfaSetup = { verified: true, factorId: existing.id };
+        const challenge = await cloudChallengeMfa(existing.id);
+        draft.mfaSetup = { verified: false, existing: true, factorId: existing.id, challengeId: challenge.id };
         renderSetup();
         return;
       }
@@ -415,7 +417,11 @@ function renderSetup() {
     mfaVerify.disabled = true;
     mfaVerify.textContent = 'Verifying…';
     try {
-      await cloudVerifyTotpEnrollment(draft.mfaSetup.factorId, code);
+      if (draft.mfaSetup.existing) {
+        await cloudVerifyMfaChallenge(draft.mfaSetup.factorId, draft.mfaSetup.challengeId, code);
+      } else {
+        await cloudVerifyTotpEnrollment(draft.mfaSetup.factorId, code);
+      }
       draft.mfaSetup.verified = true;
       draft.mfaSetup.secret = '';
       draft.mfaSetup.qrCode = '';
@@ -501,6 +507,13 @@ async function finishSetup() {
   const { mfaSetup, ...settingsDraft } = draft;
   updateSettings({ ...settingsDraft, setupComplete: true });
   const screen = el('#setupScreen');
+  if (!/^\d{4,8}$/.test(String(settingsDraft.pin || ''))) {
+    step = activeSteps().findIndex(item => item.id === 'security');
+    renderSetup();
+    const error = el('#setupPinError');
+    if (error) error.textContent = 'Choose a new 4 to 8 digit PIN before finishing setup.';
+    return;
+  }
   if (screen) screen.hidden = true;
   const boot = el('#bootScreen');
   const status = el('.boot-status');
@@ -527,6 +540,11 @@ export function startSetup(onDesktop) {
     if (!capture(true)) return;
     const currentSteps = activeSteps();
     const currentId = currentSteps[step]?.id;
+    if (currentId === 'mfa' && draft.mfaSetup?.existing && !draft.mfaSetup.verified) {
+      const status = el('#setupMfaStatus');
+      if (status) status.textContent = 'Verify your existing authenticator before continuing.';
+      return;
+    }
     if (currentId === 'nexora' && !draft.nexoraConnected) {
       const status = el('#setupNexoraStatus');
       if (status) status.textContent = 'Sign in to your Nexora account to continue. This connects your RohanOS files and settings to your account.';
@@ -774,6 +792,8 @@ export function startSession(onDesktop) {
       unlocked = false;
     }
     if (!getSettings().setupComplete) {
+      // A computer reset starts with a clean Nexora sign-in; never carry the previous email/session into setup.
+      try { await cloudSignOut(); } catch { /* no active session on a fresh install */ }
       startSetup(onDesktop);
       return;
     }
@@ -812,7 +832,10 @@ export function shutdownSession() {
   showPowerOff();
 }
 
-export function replaySetup() {
+export async function replaySetup() {
+  try { await cloudSignOut(); } catch { /* continue with the local reset */ }
+  try { localStorage.removeItem('rohanos.nexora.email'); } catch { /* ignore */ }
+  try { sessionStorage.removeItem('rohanos.unlocked'); } catch { /* ignore */ }
   startSetup(desktopStarter);
 }
 
