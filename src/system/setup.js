@@ -19,6 +19,7 @@ const STEPS = [
   { id: 'businessDevice', label: 'Company device' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'appearance', label: 'Appearance' },
+  { id: 'taskbar', label: 'Taskbar' },
   { id: 'wallpaper', label: 'Wallpaper' },
   { id: 'ready', label: 'Ready' }
 ];
@@ -258,7 +259,17 @@ function stepAppearance() {
       <button class="theme-card dark${draft.theme === 'dark' ? ' selected' : ''}" data-setup-theme="dark"><span class="theme-preview dark-preview"><i></i><i></i></span><b>Midnight glass</b><small>Dark and colourful</small></button>
       <button class="theme-card light${draft.theme === 'light' ? ' selected' : ''}" data-setup-theme="light"><span class="theme-preview light-preview"><i></i><i></i></span><b>Cloud light</b><small>Bright and airy</small></button>
     </div>
-    <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>`;
+    <div class="setup-accent-row"><span>Accent colour</span><div class="accent-grid">${ACCENTS.map(accent => `<button class="accent-swatch${draft.accent.toLowerCase() === accent.hex.toLowerCase() ? ' selected' : ''}" style="--swatch:${accent.hex}" data-setup-accent="${accent.hex}" aria-label="${accent.name}"></button>`).join('')}</div></div>
+`;
+}
+
+function stepTaskbar() {
+  return `
+    <span class="setup-kicker">PERSONALISE YOUR DESKTOP</span>
+    <h1>Choose your taskbar</h1>
+    <p class="setup-lead">Choose a Windows-style taskbar, a classic layout or a Linux-inspired dock. You can change it later in Settings.</p>
+    <div class="taskbar-style-grid setup-taskbar-grid">${[['windows','Windows 11','Centred and familiar'],['classic','Classic','Left aligned'],['dock','Linux dock','Compact app dock'],['floating','Floating','Detached glass']].map(([id,name,desc]) => `<button class="taskbar-style-option${(draft.taskbarStyle || 'windows') === id ? ' selected' : ''}" data-setup-taskbar-style="${id}" data-style="${id}"><span class="taskbar-style-preview"></span><b>${name}</b><small>${desc}</small></button>`).join('')}</div>
+    <div class="setup-taskbar-position"><span>Taskbar position</span><button type="button" class="seg-btn${(draft.taskbarPosition || 'bottom') === 'bottom' ? ' active' : ''}" data-setup-taskbar-position="bottom">Bottom</button><button type="button" class="seg-btn${draft.taskbarPosition === 'top' ? ' active' : ''}" data-setup-taskbar-position="top">Top</button></div>`;
 }
 function stepWallpaper() {
   return `
@@ -283,12 +294,13 @@ function stepReady() {
       <div><span>Region</span><b>${region ? region[1] : draft.region}</b></div>
       <div><span>Keyboard</span><b>${draft.keyboard}</b></div>
       <div><span>Appearance</span><b>${draft.theme === 'light' ? 'Cloud light' : 'Midnight glass'}</b></div>
+      <div><span>Taskbar</span><b>${({windows:'Windows 11',classic:'Classic',dock:'Linux dock',floating:'Floating'})[draft.taskbarStyle || 'windows']} · ${(draft.taskbarPosition || 'bottom') === 'top' ? 'Top' : 'Bottom'}</b></div>
       <div><span>Sign-in</span><b>RohanOS PIN</b></div>
       <div><span>Nexora</span><b>${draft.nexoraConnected ? 'Connected' : 'Can connect later'}</b></div>
     </div>`;
 }
 
-const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, mfa: stepMfa, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, wallpaper: stepWallpaper, ready: stepReady };
+const STEP_VIEWS = { welcome: stepWelcome, use: stepUse, region: stepRegion, keyboard: stepKeyboard, network: stepNetwork, account: stepAccount, security: stepSecurity, nexora: stepNexora, mfa: stepMfa, businessDevice: stepBusinessDevice, privacy: stepPrivacy, appearance: stepAppearance, taskbar: stepTaskbar, wallpaper: stepWallpaper, ready: stepReady };
 
 function activeSteps() { return STEPS.filter(item => item.id !== 'businessDevice' || draft.accountType === 'business'); }
 
@@ -302,7 +314,7 @@ function renderSetup() {
   el('#setupContent').innerHTML = STEP_VIEWS[current.id]();
   el('#setupBack').disabled = step === 0;
   el('#setupNext').textContent = step === steps.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : current.id === 'businessDevice' ? 'Skip for now' : 'Continue';
-  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', mfa:'shield', businessDevice:'building', privacy:'lock', appearance:'palette', wallpaper:'image', ready:'check' };
+  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', mfa:'shield', businessDevice:'building', privacy:'lock', appearance:'palette', taskbar:'taskview', wallpaper:'image', ready:'check' };
   if (!el('#setupContent .setup-art')) {
     const art = document.createElement('div');
     art.className = 'setup-art setup-step-art';
@@ -348,6 +360,20 @@ function renderSetup() {
       draft.wallpaper = button.dataset.setupWallpaper;
       updateSettings({ wallpaper: draft.wallpaper });
       screen.querySelectorAll('[data-setup-wallpaper]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  screen.querySelectorAll('[data-setup-taskbar-style]').forEach(button => {
+    button.onclick = () => {
+      draft.taskbarStyle = button.dataset.setupTaskbarStyle;
+      updateSettings({ taskbarStyle: draft.taskbarStyle });
+      screen.querySelectorAll('[data-setup-taskbar-style]').forEach(other => other.classList.toggle('selected', other === button));
+    };
+  });
+  screen.querySelectorAll('[data-setup-taskbar-position]').forEach(button => {
+    button.onclick = () => {
+      draft.taskbarPosition = button.dataset.setupTaskbarPosition;
+      updateSettings({ taskbarPosition: draft.taskbarPosition });
+      screen.querySelectorAll('[data-setup-taskbar-position]').forEach(other => other.classList.toggle('active', other === button));
     };
   });
   const nameInput = el('#setupName');

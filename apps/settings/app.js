@@ -165,7 +165,12 @@ export const settingsApp = {
           ${toggle('showDesktopIcons', 'Show desktop icons', 'Hide every shortcut without deleting files.')}
         `)}
         ${card('Taskbar', 'taskview', `
+          <div class="taskbar-style-grid">
+            ${[['windows','Windows 11','Centred, familiar and balanced'],['classic','Classic','Left-aligned and traditional'],['dock','Linux dock','Compact app dock'],['floating','Floating','Detached glass taskbar']].map(([id,name,desc]) => `<button class="taskbar-style-option${(s.taskbarStyle || 'windows') === id ? ' selected' : ''}" data-taskbar-style="${id}" data-style="${id}"><span class="taskbar-style-preview"></span><b>${name}</b><small>${desc}</small></button>`).join('')}
+          </div>
           ${row('Taskbar alignment', 'Choose where the taskbar icons sit.', `<div class="segmented"><button class="seg-btn${s.taskbar === 'center' ? ' active' : ''}" data-align="center">Centre</button><button class="seg-btn${s.taskbar === 'left' ? ' active' : ''}" data-align="left">Left</button></div>`)}
+          ${row('Position', 'Choose the edge of your screen.', `<div class="segmented"><button class="seg-btn${(s.taskbarPosition || 'bottom') === 'bottom' ? ' active' : ''}" data-taskbar-position="bottom">Bottom</button><button class="seg-btn${s.taskbarPosition === 'top' ? ' active' : ''}" data-taskbar-position="top">Top</button></div>`)}
+          ${row('Taskbar size', 'Set the height of the taskbar.', `<div class="segmented"><button class="seg-btn${(s.taskbarSize || 'comfortable') === 'compact' ? ' active' : ''}" data-taskbar-size="compact">Compact</button><button class="seg-btn${(s.taskbarSize || 'comfortable') === 'large' ? ' active' : ''}" data-taskbar-size="large">Large</button><button class="seg-btn${(s.taskbarSize || 'comfortable') === 'comfortable' ? ' active' : ''}" data-taskbar-size="comfortable">Normal</button></div>`)}
           ${toggle('clock24', '24-hour clock', 'Show the taskbar clock using 24-hour time.')}
           ${toggle('showSeconds', 'Show seconds', 'Include seconds in the taskbar clock.')}
         `)}`;
@@ -406,6 +411,14 @@ export const settingsApp = {
             update({ taskbar: button.dataset.align });
             renderSection();
           };
+        });        content.querySelectorAll('[data-taskbar-style]').forEach(button => {
+          button.onclick = () => { update({ taskbarStyle: button.dataset.taskbarStyle }); renderSection(); };
+        });
+        content.querySelectorAll('[data-taskbar-position]').forEach(button => {
+          button.onclick = () => { update({ taskbarPosition: button.dataset.taskbarPosition }); renderSection(); };
+        });
+        content.querySelectorAll('[data-taskbar-size]').forEach(button => {
+          button.onclick = () => { update({ taskbarSize: button.dataset.taskbarSize }); renderSection(); };
         });
       }
 
