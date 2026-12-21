@@ -4,7 +4,7 @@ import { cloudConfigured, cloudResolveDomain, cloudGetPage } from '../../src/sys
 import { VFS } from '../../src/system/fs.js';
 
 const SHORTCUTS = [
-  { label: 'Nexora Workspace', url: 'https://home.rohansweb.co.uk/RohansOs/nexora.html', glyph: 'apps', tone: 'violet' },
+  { label: 'Nexora Workspace', url: 'https://home.rohansweb.co.uk/RohansOs/nexora.html', glyph: 'apps', tone: 'violet' },\n  { label: 'Nexora Search', url: 'https://search.rohansweb.co.uk/', glyph: 'search', tone: 'blue' },
   { label: 'Nexora Developer', url: 'rohanos.nex', glyph: 'developer', tone: 'blue' },
   { label: "Rohan's Web", url: 'https://www.rohansweb.co.uk', glyph: 'globe', tone: 'blue' },
   { label: 'Wikipedia', url: 'https://en.wikipedia.org', glyph: 'globe', tone: 'slate' },
@@ -84,9 +84,9 @@ export const browserApp = {
     const settingsPanel = root.querySelector('#browserSettings');
     const settingsBody = root.querySelector('#browserSettingsBody');
     const BROWSER_KEY = 'rohanos.browser.settings.v1';
-    const browserDefaults = { theme: 'ocean', searchEngine: 'duckduckgo', shortcuts: true, extensions: { quickLinks: true, themePacks: true, privacyCentre: true } };
+    const browserDefaults = { theme: 'ocean', searchEngine: 'rohansweb', shortcuts: true, extensions: { quickLinks: true, themePacks: true, privacyCentre: true } };
     let browserPrefs = (() => { try { return { ...browserDefaults, ...JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}'), extensions: { ...browserDefaults.extensions, ...(JSON.parse(localStorage.getItem(BROWSER_KEY) || '{}').extensions || {}) } }; } catch { return structuredClone(browserDefaults); } })();
-    const saveBrowserPrefs = () => { localStorage.setItem(BROWSER_KEY, JSON.stringify(browserPrefs)); applyBrowserPrefs(); };
+    if (browserPrefs.searchEngine === 'duckduckgo') browserPrefs.searchEngine = 'rohansweb';\n    const saveBrowserPrefs = () => { localStorage.setItem(BROWSER_KEY, JSON.stringify(browserPrefs)); applyBrowserPrefs(); };
     function applyBrowserPrefs() {
       root.querySelector('.browser').dataset.browserTheme = browserPrefs.theme;
       root.querySelector('.browser-shortcuts').hidden = !browserPrefs.shortcuts || !browserPrefs.extensions.quickLinks;
@@ -96,7 +96,7 @@ export const browserApp = {
       if (tab === 'privacy' && !browserPrefs.extensions.privacyCentre) tab = 'general';
       root.querySelectorAll('[data-browser-tab]').forEach(button => button.classList.toggle('active', button.dataset.browserTab === tab));
       if (tab === 'general') {
-        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option>'+(browserPrefs.extensions.themePacks?'<option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option>':'')+'</select></label><label>Search engine<select id="browserSearchEngine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
+        settingsBody.innerHTML = '<div class="browser-setting-card"><h3>Appearance</h3><p>Choose the look of your Nexora Browser start page.</p><label>Browser theme<select id="browserTheme"><option value="ocean">Ocean blue</option><option value="midnight">Midnight</option>'+(browserPrefs.extensions.themePacks?'<option value="light">Cloud light</option><option value="sunset">Sunset</option><option value="forest">Forest</option>':'')+'</select></label><label>Search engine<select id="browserSearchEngine"><option value="rohansweb">Rohan’s Web Search</option><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label><label class="browser-setting-check"><input id="browserShortcuts" type="checkbox"> Show quick links on new tabs</label></div><div class="browser-setting-card"><h3>Browsing</h3><p>External sites can be opened in a normal browser tab for full website compatibility, sign-in and cookie support.</p><button class="btn" id="browserOpenCurrent">Open current site in a browser tab</button></div>';
         settingsBody.querySelector('#browserTheme').value = browserPrefs.theme;
         settingsBody.querySelector('#browserSearchEngine').value = browserPrefs.searchEngine;
         settingsBody.querySelector('#browserShortcuts').checked = browserPrefs.shortcuts;
@@ -140,7 +140,7 @@ export const browserApp = {
       if (/^rohanos:\/\//i.test(text)) return text;
       if (/^https?:\/\//i.test(text)) return text;
       if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(text)) return 'https://' + text;
-      const engines = { duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.duckduckgo) + encodeURIComponent(text);
+      const engines = { rohansweb: 'https://search.rohansweb.co.uk/?q=', duckduckgo: 'https://duckduckgo.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' }; return (engines[browserPrefs.searchEngine] || engines.rohansweb) + encodeURIComponent(text);
     }
     function updateNav() {
       back.disabled = index <= 0;
