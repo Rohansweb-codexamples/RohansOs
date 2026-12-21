@@ -332,3 +332,18 @@
 .setup-business-enrol .setup-nexora-status {
   margin-top: 12px;
 }
+
+
+/* Nexora authenticator setup */
+.setup-mfa-card{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:linear-gradient(135deg,rgba(255,132,54,.18),rgba(123,78,255,.12));margin:18px 0}
+.setup-mfa-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:rgba(255,132,54,.2);color:#ff9a55}
+.setup-mfa-icon svg{width:25px;height:25px}
+.setup-mfa-card b,.setup-mfa-card small{display:block}
+.setup-mfa-card b{font-size:15px;margin-bottom:5px}
+.setup-mfa-card small{font-size:12px;line-height:1.55;opacity:.78}
+.setup-mfa-enrol{display:grid;gap:14px;max-width:440px;margin:18px 0}
+.setup-mfa-enrol p{margin:0;font-size:13px;opacity:.8}
+.setup-mfa-qr{width:190px;height:190px;object-fit:contain;padding:12px;background:#fff;border-radius:16px}
+.setup-mfa-enrol label{display:grid;gap:7px;font-size:13px;font-weight:600}
+.setup-mfa-enrol input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--setup-border,rgba(255,255,255,.18));border-radius:12px;background:rgba(255,255,255,.07);color:inherit;font:inherit}
+.setup-mfa-enrol .setup-mfa-secret{font-family:monospace;letter-spacing:.06em}
