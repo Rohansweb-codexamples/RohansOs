@@ -38,7 +38,7 @@ export const developerStudioApp = {
       root.querySelector('#devProjectName').textContent = active.name;
       root.querySelector('#devInstall').disabled = active.kind !== 'app';
       root.querySelector('#devDetails').disabled = false;
-      root.querySelector('#devDomainStatus').textContent = active.published ? active.slug + '.next' : 'Your project is private until published.';
+      root.querySelector('#devDomainStatus').textContent = active.published ? active.slug + '.nex' : 'Your project is private until published.';
       const editor = root.querySelector('#devCode');
       editor.value = active.files[file] || '';
       editor.oninput = () => {
@@ -139,7 +139,7 @@ export const developerStudioApp = {
           if (cloudConfigured()) {
             const record = await cloudSaveProject(active);
             active.cloudId = record.id;
-            await cloudClaimDomain(record.id, slug + '.next');
+            await cloudClaimDomain(record.id, slug + '.nex');
             saveProject(active);
             api.toast('Published to ' + slug + '.next');
           } else { api.toast('Published on this device at ' + slug + '.next. Connect Supabase to share it.'); }
