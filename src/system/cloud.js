@@ -438,9 +438,9 @@ export async function cloudListWorkspaceFiles(businessId = null) {
   if (error) throw error;
   return (data || []).filter(x => x.name && x.id).map(x => ({ ...x, path: prefix + x.name }));
 }
-export async function cloudWorkspaceFileUrl(path) {
+export async function cloudWorkspaceFileUrl(path, expiresIn = 300) {
   const client = await getCloudClient();
-  const { data, error } = await client.storage.from('nexora-workspace-files').createSignedUrl(path, 300);
+  const { data, error } = await client.storage.from('nexora-workspace-files').createSignedUrl(path, Math.max(60, Math.min(Number(expiresIn) || 300, 3600)));
   if (error) throw error; return data.signedUrl;
 }
 export async function cloudDeleteWorkspaceFile(path) {
