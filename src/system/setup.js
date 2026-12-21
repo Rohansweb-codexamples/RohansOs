@@ -314,7 +314,7 @@ function renderSetup() {
   el('#setupContent').innerHTML = STEP_VIEWS[current.id]();
   el('#setupBack').disabled = step === 0;
   el('#setupNext').textContent = step === steps.length - 1 ? 'Finish setup' : step === 0 ? 'Get started' : current.id === 'businessDevice' ? 'Skip for now' : 'Continue';
-  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', mfa:'shield', businessDevice:'building', privacy:'lock', appearance:'palette', wallpaper:'image', ready:'check' };
+  const setupIcons = { welcome:'apps', use:'home', region:'globe', keyboard:'keyboard', network:'wifi', account:'user', security:'shield', nexora:'cloud', mfa:'shield', businessDevice:'building', privacy:'lock', appearance:'palette', taskbar:'taskview', wallpaper:'image', ready:'check' };
   if (!el('#setupContent .setup-art')) {
     const art = document.createElement('div');
     art.className = 'setup-art setup-step-art';
