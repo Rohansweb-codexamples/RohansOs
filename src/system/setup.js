@@ -497,7 +497,9 @@ function renderSetup() {
 }
 
 async function finishSetup() {
-  updateSettings({ ...draft, setupComplete: true });
+  // Never persist the authenticator QR code or shared secret in local device settings.
+  const { mfaSetup, ...settingsDraft } = draft;
+  updateSettings({ ...settingsDraft, setupComplete: true });
   const screen = el('#setupScreen');
   if (screen) screen.hidden = true;
   const boot = el('#bootScreen');
@@ -526,7 +528,8 @@ export function startSetup(onDesktop) {
     const currentSteps = activeSteps();
     const currentId = currentSteps[step]?.id;
     if (currentId === 'nexora' && !draft.nexoraConnected) {
-      if (nexoraStatus) nexoraStatus.textContent = 'Sign in to your Nexora account to continue. This connects your RohanOS files and settings to your account.';
+      const status = el('#setupNexoraStatus');
+      if (status) status.textContent = 'Sign in to your Nexora account to continue. This connects your RohanOS files and settings to your account.';
       return;
     }
     if (step < currentSteps.length - 1) {
