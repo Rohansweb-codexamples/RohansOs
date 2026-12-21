@@ -66,7 +66,7 @@ export function getInstalledApps() {
 }
 export function findLocalDomain(host) {
   const domain = String(host || '').toLowerCase().replace(/^https?:\/\//,'').split('/')[0].split(':')[0];
-  const suffix = domain.endsWith('.next') ? '.next' : domain.endsWith('.rohanos.nex') ? '.rohanos.nex' : null;
+  const suffix = domain.endsWith('.rohanos.nex') ? '.rohanos.nex' : domain.endsWith('.next') ? '.next' : domain.endsWith('.nex') ? '.nex' : null;
   if (!suffix) return null;
   const slug = domain.slice(0, -suffix.length);
   return getProjects().find(project => project.slug === slug && project.published) || null;
