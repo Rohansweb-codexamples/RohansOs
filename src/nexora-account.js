@@ -18,7 +18,7 @@ async function loadAccount(){
   $('#verifiedStatus').textContent=user.email_confirmed_at?'Email verified':'Verification pending';
   $('#verifiedStatus').classList.toggle('verified',!!user.email_confirmed_at);
   try { const profile=await cloudGetProfile(); if(profile?.display_name) $('#displayName').value=profile.display_name; } catch(error) { tell('Your account is open, but profile details could not be loaded: '+error.message,'warning'); }
-  if(new URLSearchParams(location.search).get('reset')==='1') tell('You can now set a new password below.','success');\n  await checkMfaChallenge();
+  if(new URLSearchParams(location.search).get('reset')==='1') tell('Set your new Nexora password in Password and security below.','success');\n  await checkMfaChallenge();
   loadAccountFiles().catch(error=>{const box=$('#accountFiles');if(box)box.textContent=error.message;});\n  refreshMfa();
 }
 $('#loginButton').onclick=async()=>{
@@ -94,6 +94,7 @@ async function refreshMfa() {
     const factors=await cloudListMfaFactors();
     const verified=factors.totp?.filter(f=>f.status==='verified')||[];
     status.textContent=verified.length?'MFA enabled':'MFA not enabled';
+    const start=$('#startMfa'); if(start){start.disabled=!!verified.length;start.textContent=verified.length?'Authenticator already enabled':'Set up authenticator';}
     status.classList.toggle('verified',!!verified.length);
     box.innerHTML=verified.map(f=>'<div class="account-file-row"><span>'+String(f.friendly_name||'Authenticator').replace(/[&<>"]/g,'')+'</span><span class="hint">Verified</span><button type="button" data-mfa-remove="'+f.id+'">Remove</button></div>').join('')||'<p class="hint">No verified authenticator is connected.</p>';
     box.querySelectorAll('[data-mfa-remove]').forEach(button=>button.onclick=async()=>{if(!confirm('Remove this authenticator from your Nexora account?'))return;try{await cloudRemoveMfaFactor(button.dataset.mfaRemove);await refreshMfa();tell('Authenticator removed.','success');}catch(error){tell(error.message,'error');}});
@@ -135,6 +136,7 @@ async function checkMfaChallenge() {
     const assurance=await cloudGetMfaAssurance();
     if(assurance.nextLevel!=='aal2'||assurance.currentLevel==='aal2'){
       panel.hidden=true;
+      $('#accountContent').classList.remove('mfa-locked');
       if(new URLSearchParams(location.search).get('return')==='rohanos')location.href='index.html';
       return;
     }
@@ -144,6 +146,7 @@ async function checkMfaChallenge() {
     const challenge=await cloudChallengeMfa(factor.id);
     activeMfaChallenge={factorId:factor.id,challengeId:challenge.id};
     panel.hidden=false;
+    $('#accountContent').classList.add('mfa-locked');
     tell('Enter the code from your authenticator to finish signing in.','warning');
   } catch(error) { tell('MFA verification is required: '+error.message,'error'); }
 }
@@ -152,7 +155,7 @@ $('#completeMfa')?.addEventListener('click',async()=>{
   if(!activeMfaChallenge||!/^\\d{6}$/.test(code)){tell('Enter the six-digit authenticator code.','error');return;}
   try{
     await cloudVerifyMfaChallenge(activeMfaChallenge.factorId,activeMfaChallenge.challengeId,code);
-    activeMfaChallenge=null;$('#mfaChallenge').hidden=true;$('#mfaLoginCode').value='';
+    activeMfaChallenge=null;$('#mfaChallenge').hidden=true;$('#mfaLoginCode').value='';$('#accountContent').classList.remove('mfa-locked');
     tell('Your Nexora sign-in is verified.','success');
     if(new URLSearchParams(location.search).get('return')==='rohanos')location.href='index.html';
   }catch(error){tell(error.message,'error');}
