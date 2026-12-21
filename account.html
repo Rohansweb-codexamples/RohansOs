@@ -21,6 +21,27 @@
         <section class="account-card"><h3>Change email</h3><p>We'll ask you to verify your new email before it becomes your sign-in address.</p><label>New email address<input id="newEmail" type="email" autocomplete="email" placeholder="new@example.com"></label><button class="secondary-action" id="changeEmail">Update email</button></section>
         <section class="account-card"><div class="card-heading"><div><h3>Your Nexora files</h3><p>Upload personal files and access them from any device where you sign in.</p></div><a class="secondary-action" href="nexora.html">Open Nexora workspace</a></div><label class="file-upload-label">Upload files<input id="accountFileUpload" type="file" multiple></label><div id="accountFiles" class="account-files"><span class="hint">Loading your files…</span></div></section>
         <section class="account-card"><h3>Password and security</h3><p>Choose a strong password that you do not use elsewhere.</p><label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label><label>Confirm new password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again"></label><button class="secondary-action" id="changePassword">Change password</button><button class="text-action" id="sendReset">Email me a password reset link</button></section>
+        <section class="account-card">
+          <h3>RohanOS account PIN</h3>
+          <p>Set a 4–8 digit PIN verifier on your Nexora account. This is separate from your Nexora password and is not stored as readable digits.</p>
+          <label>New account PIN<input id="accountPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="4 to 8 digits"></label>
+          <label>Confirm account PIN<input id="accountPinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Enter it again"></label>
+          <button class="secondary-action" id="saveAccountPin">Save account PIN</button>
+          <button class="text-action" id="removeAccountPin">Remove account PIN</button>
+          <p class="hint">The PIN verifier is stored server-side using bcrypt. Five failed checks trigger a temporary lock.</p>
+        </section>
+        <section class="account-card">
+          <div class="card-heading"><div><h3>Multi-factor authentication</h3><p>Protect your Nexora account with an authenticator app and a time-based verification code.</p></div><span class="status-pill" id="mfaStatus">Checking</span></div>
+          <div id="mfaFactors" class="account-files"></div>
+          <button class="secondary-action" id="startMfa">Set up authenticator</button>
+          <div id="mfaEnroll" hidden>
+            <p>Scan this QR code with an authenticator app, then enter its six-digit code.</p>
+            <div id="mfaQr" class="mfa-qr"></div>
+            <label>Setup secret<input id="mfaSecret" readonly></label>
+            <label>Authenticator code<input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></label>
+            <button class="secondary-action" id="verifyMfa">Verify and enable MFA</button>
+          </div>
+        </section>
         <section class="account-card account-bottom"><div><h3>Signed-in session</h3><p id="sessionEmail"></p><p class="hint">Signing out disconnects this browser from Nexora cloud features.</p></div><button class="danger-action" id="signOut">Sign out</button></section>
       </div>
       <p class="page-foot"><a href="index.html">RohanOS</a> · Nexora Account Centre</p>
