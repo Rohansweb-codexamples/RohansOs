@@ -83,15 +83,23 @@ subscribeSettings(() => scheduleDesktopSync());
 subscribeFs(() => scheduleDesktopSync());
 document.addEventListener('rohanos:apps', scheduleDesktopSync);
 
-function launchDesktop() {
-  // Start the local desktop immediately. Cloud sign-in/device sync must never
-  // block the shell from rendering or make the whole OS appear frozen.
+async function launchDesktop() {
+  // Nexora identity is required: keep the desktop behind account sign-in so
+  // files, music and supported app data always have an account owner.
+  if (!cloudConfigured()) {
+    window.location.assign(new URL('../account.html?return=rohanos', import.meta.url));
+    return;
+  }
+  const user = await cloudUser();
+  if (!user) {
+    desktopSyncReady = false;
+    desktopSyncUserId = null;
+    window.location.assign(new URL('../account.html?return=rohanos', import.meta.url));
+    return;
+  }
   startDesktop();
 
-  if (!cloudConfigured()) return;
   Promise.resolve().then(async () => {
-    const user = await cloudUser();
-    if (!user) { desktopSyncReady = false; desktopSyncUserId = null; return; }
     await initialiseDesktopSync(user);
 
     let deviceKey = localStorage.getItem('rohanos.device.key');
