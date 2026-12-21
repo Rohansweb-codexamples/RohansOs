@@ -493,3 +493,10 @@ export async function cloudRemoveMfaFactor(factorId) {
   const { error } = await client.auth.mfa.unenroll({ factorId });
   if (error) throw error;
 }
+
+export async function cloudHasAccountPin() {
+  const client = await getCloudClient();
+  const { data, error } = await client.rpc('nexora_has_account_pin');
+  if (error) throw error;
+  return !!data;
+}
